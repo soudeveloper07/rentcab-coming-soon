@@ -1,0 +1,614 @@
+/* =========================================================
+   RentCab.online – Site Scripts (all pages)
+   ========================================================= */
+(function () {
+  'use strict';
+
+  /* ---------- Business settings ---------- */
+  const WHATSAPP_NUMBER = '910000000000';                 // +910000000000 (no "+" or spaces)
+  const ENQUIRY_EMAIL = 'goutamsadhukhan446@gmail.com';   // enquiries are also sent here
+  const OFFER_END = new Date('2027-01-01T23:59:59');      // Christmas offer end (top bar countdown)
+  const OFFER_LABEL = 'Christmas Offer (up to 25% off)';  // added to booking messages
+  const PHONE_DISPLAY = '+910000000000';
+
+  const img = (id, w = 700) => `https://images.unsplash.com/photo-${id}?auto=compress&fm=png&w=${w}&q=80`;
+
+  /* ---------- Cab list (edit prices / cars here) ----------
+     To use your own car photos, put PNG files in assets/images/cars/
+     and set image: 'assets/images/cars/dzire.png'                       */
+  const FLEET = [
+    { name: 'Maruti WagonR',        type: 'hatchback', label: 'Hatchback', seats: 4, bags: 2, perKm: 10, local: 1599, rating: 4.7, image: img('1502877338535-766e1452684a') },
+    { name: 'Maruti Swift',         type: 'hatchback', label: 'Hatchback', seats: 4, bags: 2, perKm: 10, local: 1699, rating: 4.8, image: img('1617531653332-bd46c24f2068') },
+    { name: 'Maruti Swift Dzire',   type: 'sedan',     label: 'Sedan',     seats: 4, bags: 3, perKm: 12, local: 1999, rating: 4.9, image: img('1570733577524-3a047079e80d') },
+    { name: 'Honda Amaze',          type: 'sedan',     label: 'Sedan',     seats: 4, bags: 3, perKm: 12, local: 2099, rating: 4.8, image: img('1552519507-da3b142c6e3d') },
+    { name: 'Maruti Ertiga',        type: 'suv',       label: 'MUV',       seats: 6, bags: 3, perKm: 15, local: 2599, rating: 4.8, image: img('1519641471654-76ce0107ad1b') },
+    { name: 'Toyota Innova Crysta', type: 'suv',       label: 'SUV',       seats: 7, bags: 4, perKm: 18, local: 3299, rating: 4.9, image: img('1533473359331-0135ef1b58bf') },
+    { name: 'Mahindra Scorpio',     type: 'suv',       label: 'SUV',       seats: 7, bags: 3, perKm: 16, local: 2999, rating: 4.7, image: img('1549317661-bd32c8ce0db2') }
+  ];
+
+  const $ = (sel, ctx = document) => ctx.querySelector(sel);
+  const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+  const rupee = (n) => '₹' + n.toLocaleString('en-IN');
+  const params = new URLSearchParams(location.search);
+  const val = (sel) => ($(sel)?.value || '').trim();
+  if (params.get('offer')) sessionStorage.setItem('rc-offer', OFFER_LABEL);
+  const offerLine = () => (sessionStorage.getItem('rc-offer') ? `Offer: ${sessionStorage.getItem('rc-offer')}` : '');
+
+  /* ---------- Send helpers (WhatsApp + Email) ---------- */
+  function sendWhatsApp(text) {
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  }
+  function sendEmail(subject, text) {
+    location.href = `mailto:${ENQUIRY_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+  }
+
+  /* ---------- Toast helper ---------- */
+  function showToast(msg) {
+    const el = $('#rcToast');
+    if (!el || !window.bootstrap) return;
+    $('#rcToastMsg').textContent = msg;
+    bootstrap.Toast.getOrCreateInstance(el, { delay: 4000 }).show();
+  }
+
+  /* ---------- Preloader ---------- */
+  window.addEventListener('load', () => {
+    const p = $('#preloader');
+    if (p) setTimeout(() => p.classList.add('hide'), 300);
+  });
+
+  /* ---------- Theme toggle (light / dark) ---------- */
+  const root = document.documentElement;
+  $('#themeToggle')?.addEventListener('click', () => {
+    const t = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', t);
+    root.setAttribute('data-bs-theme', t);
+    localStorage.setItem('rc-theme', t);
+  });
+
+  /* ---------- Navbar + back-to-top ---------- */
+  const nav = $('#mainNav');
+  const backTop = $('#backToTop');
+  function onScroll() {
+    const y = window.scrollY;
+    nav?.classList.toggle('scrolled', y > 20);
+    backTop?.classList.toggle('show', y > 600);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  backTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+  // Close the mobile menu after a link is tapped
+  $$('#navMenu a:not(.dropdown-toggle)').forEach((a) => {
+    a.addEventListener('click', () => {
+      const menu = $('#navMenu');
+      if (menu?.classList.contains('show')) bootstrap.Collapse.getOrCreateInstance(menu).hide();
+    });
+  });
+
+  /* ---------- Promo countdown ---------- */
+  const cdDays = $('[data-cd="days"]');
+  if (cdDays && new Date() > OFFER_END) $('.promo-bar')?.classList.add('d-none');
+  else if (cdDays) {
+    const cd = { hours: $('[data-cd="hours"]'), mins: $('[data-cd="mins"]'), secs: $('[data-cd="secs"]') };
+    const pad = (n) => String(n).padStart(2, '0');
+    const tick = () => {
+      let diff = Math.max(0, OFFER_END - new Date());
+      const d = Math.floor(diff / 86400000); diff %= 86400000;
+      const h = Math.floor(diff / 3600000); diff %= 3600000;
+      cdDays.textContent = pad(d);
+      cd.hours.textContent = pad(h);
+      cd.mins.textContent = pad(Math.floor(diff / 60000));
+      cd.secs.textContent = pad(Math.floor((diff % 60000) / 1000));
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  /* ---------- Cab cards ---------- */
+  const bookingForm = $('#bookingForm');
+  let selectedCar = params.get('car') || '';
+
+  function carCard(c) {
+    // On the home page the button scrolls to the form; on other pages it opens the home page form
+    const bookHref = bookingForm ? '#booking' : `index.html?car=${encodeURIComponent(c.name)}#booking`;
+    return `
+      <article class="car-card">
+        <div class="car-thumb">
+          <img src="${c.image}" alt="${c.name} cab with driver" loading="lazy">
+          <span class="car-type px-3 py-1">${c.label}</span>
+          <button class="car-fav" type="button" aria-label="Save ${c.name}"><i class="fa-regular fa-heart"></i></button>
+          <span class="driver-badge px-3 py-1"><i class="fa-solid fa-user-tie me-1"></i>Driver Included</span>
+        </div>
+        <div class="p-4">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+            <h5 class="mb-0">${c.name}</h5>
+            <span class="car-rating text-nowrap"><i class="fa-solid fa-star"></i> ${c.rating}</span>
+          </div>
+          <ul class="car-specs list-unstyled row g-2 mb-3">
+            <li class="col-6"><i class="fa-solid fa-user-group"></i> ${c.seats} Seats</li>
+            <li class="col-6"><i class="fa-solid fa-suitcase-rolling"></i> ${c.bags} Bags</li>
+            <li class="col-6"><i class="fa-solid fa-snowflake"></i> AC</li>
+            <li class="col-6"><i class="fa-solid fa-gas-pump"></i> Fuel Incl.</li>
+          </ul>
+          <div class="fare-row d-flex justify-content-between align-items-center pt-3">
+            <div>
+              <div class="price">${rupee(c.perKm)}<small>/km</small></div>
+              <small class="text-rc-muted">Local 8 Hrs: ${rupee(c.local)}</small>
+            </div>
+            <a href="${bookHref}" class="btn-circle" data-book-car="${c.name}" aria-label="Book ${c.name}"><i class="fa-solid fa-arrow-right"></i></a>
+          </div>
+        </div>
+      </article>`;
+  }
+
+  // Home page = slider (#fleetSlider), Cabs page = grid (#fleetGrid)
+  const fleetSlider = $('#fleetSlider');
+  const fleetGrid = $('#fleetGrid');
+
+  function renderFleet(filter = 'all') {
+    const list = filter === 'all' ? FLEET : FLEET.filter((c) => c.type === filter);
+    if (fleetSlider) {
+      fleetSlider.innerHTML = list.map((c) => `<div class="rc-slide">${carCard(c)}</div>`).join('');
+      fleetSlider.scrollTo({ left: 0 });
+    }
+    if (fleetGrid) {
+      fleetGrid.innerHTML = list.map((c) => `<div class="col-sm-6 col-lg-4">${carCard(c)}</div>`).join('');
+    }
+    $$('#fleetFilter .btn').forEach((b) => b.classList.toggle('active', b.dataset.filter === filter));
+  }
+
+  if (fleetSlider || fleetGrid) {
+    const startType = params.get('type');
+    renderFleet(['hatchback', 'sedan', 'suv'].includes(startType) ? startType : 'all');
+    $$('#fleetFilter .btn').forEach((b) => b.addEventListener('click', () => renderFleet(b.dataset.filter)));
+    $$('[data-filter-link]').forEach((a) => a.addEventListener('click', () => renderFleet(a.dataset.filterLink)));
+
+    [fleetSlider, fleetGrid].forEach((box) => box?.addEventListener('click', (e) => {
+      const fav = e.target.closest('.car-fav');
+      if (fav) {
+        fav.classList.toggle('active');
+        fav.querySelector('i').className = fav.classList.contains('active') ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+        return;
+      }
+      const book = e.target.closest('[data-book-car]');
+      if (book && bookingForm) {
+        selectedCar = book.dataset.bookCar;
+        showToast(`${selectedCar} selected. Fill in your trip details.`);
+        setTimeout(() => $('#bkFrom')?.focus({ preventScroll: true }), 700);
+      }
+    }));
+  }
+
+  /* ---------- Generic sliders (fleet + testimonials) ---------- */
+  function slide(slider, dir) {
+    const first = slider.querySelector('.rc-slide');
+    if (!first) return;
+    const step = first.getBoundingClientRect().width + 24;
+    const max = slider.scrollWidth - slider.clientWidth - 5;
+    if (dir > 0 && slider.scrollLeft >= max) slider.scrollTo({ left: 0, behavior: 'smooth' });
+    else if (dir < 0 && slider.scrollLeft <= 5) slider.scrollTo({ left: slider.scrollWidth, behavior: 'smooth' });
+    else slider.scrollBy({ left: step * dir, behavior: 'smooth' });
+  }
+  $$('[data-slide]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const slider = $(btn.dataset.target);
+      if (slider) slide(slider, btn.dataset.slide === 'next' ? 1 : -1);
+    });
+  });
+
+  const testi = $('#testiSlider');
+  if (testi) {
+    let paused = false;
+    ['mouseenter', 'touchstart'].forEach((ev) => testi.addEventListener(ev, () => (paused = true), { passive: true }));
+    testi.addEventListener('mouseleave', () => (paused = false));
+    setInterval(() => { if (!paused && !document.hidden) slide(testi, 1); }, 5000);
+  }
+
+  /* ---------- Shared form helpers ---------- */
+  const tripNames = { local: 'Local (Hourly)', intercity: 'Intercity / Outstation', airport: 'Airport / Station Transfer', oneway: 'One-Way Drop' };
+
+  function digitsOnly(input) {
+    input?.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 10); });
+  }
+  function niceDate(v) {
+    return v ? new Date(v).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  }
+
+  /* ---------- Home booking form ---------- */
+  if (bookingForm) {
+    const tripInput = $('#bkTrip');
+    const dropCol = $('#dropCol');
+    const pkgCol = $('#pkgCol');
+    const bkTo = $('#bkTo');
+    const dateInput = $('#bkDate');
+
+    const tabs = $('.trip-tabs');
+    const indicator = $('.trip-indicator');
+    const swapBtn = $('#bkSwap');
+
+    // Slide the red pill under the active trip tab
+    const moveIndicator = (scroll) => {
+      const act = $('.trip-tab.active');
+      if (!indicator || !act) return;
+      tabs.classList.add('has-indicator');
+      indicator.style.setProperty('--ind-x', act.offsetLeft + 'px');
+      indicator.style.setProperty('--ind-w', act.offsetWidth + 'px');
+      if (scroll) tabs.scrollTo({ left: act.offsetLeft - 24, behavior: 'smooth' });
+    };
+
+    const setTrip = (trip, scroll) => {
+      if (!tripNames[trip]) return;
+      tripInput.value = trip;
+      $$('.trip-tab').forEach((t) => {
+        const on = t.dataset.trip === trip;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-selected', on);
+      });
+      const isLocal = trip === 'local';
+      dropCol.classList.toggle('d-none', isLocal);
+      pkgCol.classList.toggle('d-none', !isLocal);
+      bkTo.required = !isLocal;
+      bkTo.placeholder = trip === 'airport' ? 'e.g. Kolkata Airport (CCU)' : 'e.g. Digha';
+      swapBtn?.classList.toggle('d-none', isLocal);
+      $('#bkFrom').classList.toggle('has-action', !isLocal);
+      moveIndicator(scroll);
+    };
+
+    window.addEventListener('resize', () => moveIndicator(false));
+    document.fonts?.ready.then(() => moveIndicator(false));
+
+    // Swap pickup <-> drop
+    swapBtn?.addEventListener('click', () => {
+      const from = $('#bkFrom');
+      [from.value, bkTo.value] = [bkTo.value, from.value];
+    });
+
+    $$('.trip-tab').forEach((t) => t.addEventListener('click', () => setTrip(t.dataset.trip, true)));
+    $$('[data-trip-link]').forEach((a) => a.addEventListener('click', () => setTrip(a.dataset.tripLink)));
+
+    const fillRoute = (from, to, trip = 'intercity', notify = true) => {
+      setTrip(trip);
+      $('#bkFrom').value = from || '';
+      if (trip !== 'local') bkTo.value = to || '';
+      $('#booking').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (notify) showToast(to ? `Route selected: ${from || 'Kolkata'} → ${to}` : 'Local package selected');
+    };
+
+    $$('[data-route]').forEach((tile) => {
+      tile.addEventListener('click', (e) => {
+        e.preventDefault();
+        const trip = tile.dataset.trip || 'intercity';
+        if (trip === 'airport') fillRoute('', tile.dataset.route, 'airport');
+        else if (trip === 'local') fillRoute('Kolkata', '', 'local');
+        else fillRoute(tile.dataset.from || 'Kolkata', tile.dataset.route);
+      });
+    });
+    $$('.route-chip').forEach((chip) => {
+      chip.setAttribute('role', 'button');
+      chip.tabIndex = 0;
+      const go = () => {
+        const [from, to] = chip.textContent.split('→').map((s) => s.trim());
+        fillRoute(from, to);
+      };
+      chip.addEventListener('click', go);
+      chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    });
+
+    // Pre-fill from links on other pages: index.html?trip=intercity&from=Kolkata&to=Digha&car=...#booking
+    setTrip(tripNames[params.get('trip')] ? params.get('trip') : 'local');
+    if (params.get('from') || params.get('to')) {
+      setTimeout(() => fillRoute(params.get('from'), params.get('to'), tripInput.value, false), 400);
+    }
+    if (selectedCar) setTimeout(() => showToast(`${selectedCar} selected. Fill in your trip details.`), 800);
+
+    digitsOnly($('#bkPhone'));
+
+    bookingForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      bookingForm.classList.add('was-validated');
+      if (!bookingForm.checkValidity()) {
+        showToast('Please fill all required fields correctly.');
+        return;
+      }
+      const trip = tripInput.value;
+      const text = [
+        'Hello RentCab.online, I want to book a cab.',
+        `Trip: ${tripNames[trip]}`,
+        `Pickup: ${val('#bkFrom')}`,
+        trip === 'local' ? `Package: ${$('#bkPackage').selectedOptions[0].text}` : `Drop: ${val('#bkTo')}`,
+        `Date & Time: ${niceDate(dateInput.dataset.iso)}`,
+        selectedCar ? `Cab: ${selectedCar}` : '',
+        `Mobile: ${val('#bkPhone')}`,
+        offerLine()
+      ].filter(Boolean).join('\n');
+
+      const via = e.submitter?.dataset.send || 'whatsapp';
+      if (via === 'email') {
+        sendEmail(`Cab Booking Enquiry – ${tripNames[trip]}`, text);
+        showToast('Opening your email app…');
+      } else {
+        sendWhatsApp(text);
+        showToast('Thank you! Opening WhatsApp to confirm your fare…');
+      }
+      bookingForm.reset();
+      bookingForm.classList.remove('was-validated');
+      setTrip(trip);
+    });
+  }
+
+  /* ---------- Contact page enquiry form ---------- */
+  const enquiryForm = $('#enquiryForm');
+  if (enquiryForm) {
+    digitsOnly($('#enqPhone'));
+    if (tripNames[params.get('trip')]) {
+      $('#enqTrip').value = params.get('trip');
+      $('#enqTrip').dispatchEvent(new Event('change')); // refresh the custom dropdown
+    }
+
+    enquiryForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      enquiryForm.classList.add('was-validated');
+      if (!enquiryForm.checkValidity()) {
+        showToast('Please fill all required fields correctly.');
+        return;
+      }
+      const trip = $('#enqTrip');
+      const text = [
+        'New enquiry from RentCab.online',
+        `Name: ${val('#enqName')}`,
+        `Mobile: ${val('#enqPhone')}`,
+        val('#enqEmail') ? `Email: ${val('#enqEmail')}` : '',
+        `Trip: ${trip.selectedOptions[0].text}`,
+        val('#enqFrom') ? `Pickup: ${val('#enqFrom')}` : '',
+        val('#enqTo') ? `Drop: ${val('#enqTo')}` : '',
+        $('#enqDate').dataset.iso ? `Date & Time: ${niceDate($('#enqDate').dataset.iso)}` : '',
+        `Passengers: ${val('#enqPax')}`,
+        `Cab: ${val('#enqCab')}`,
+        offerLine(),
+        val('#enqMsg') ? `Message: ${val('#enqMsg')}` : ''
+      ].filter(Boolean).join('\n');
+
+      const via = e.submitter?.dataset.send || 'whatsapp';
+      if (via === 'email') {
+        sendEmail(`Enquiry from ${val('#enqName')} – ${trip.selectedOptions[0].text}`, text);
+        showToast('Opening your email app with the enquiry…');
+      } else {
+        sendWhatsApp(text);
+        showToast('Thank you! Opening WhatsApp to send your enquiry…');
+      }
+      enquiryForm.reset();
+      enquiryForm.classList.remove('was-validated');
+    });
+  }
+
+  /* ---------- Newsletter (footer) → sends the subscription to the enquiry email ---------- */
+  $('#newsletterForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = $('#nlEmail');
+    if (!input.checkValidity() || !input.value) {
+      input.classList.add('is-invalid');
+      showToast('Please enter a valid email address.');
+      return;
+    }
+    input.classList.remove('is-invalid');
+    sendEmail('Newsletter subscription – RentCab.online', `Please add me to the RentCab.online offers list.\nEmail: ${input.value}`);
+    input.value = '';
+    showToast('Thanks for subscribing!');
+  });
+
+  /* ---------- Blog search (blog page) ---------- */
+  const blogSearch = $('#blogSearch');
+  if (blogSearch) {
+    const items = $$('[data-post]');
+    const empty = $('#noPosts');
+    const run = (q) => {
+      q = q.toLowerCase().trim();
+      let shown = 0;
+      items.forEach((it) => {
+        const hit = !q || it.textContent.toLowerCase().includes(q);
+        it.classList.toggle('d-none', !hit);
+        if (hit) shown++;
+      });
+      empty?.classList.toggle('d-none', shown > 0);
+    };
+    blogSearch.addEventListener('input', () => run(blogSearch.value));
+    $$('[data-blog-cat]').forEach((a) => a.addEventListener('click', (e) => {
+      e.preventDefault();
+      blogSearch.value = a.dataset.blogCat;
+      run(a.dataset.blogCat);
+    }));
+  }
+
+  /* ---------- Video modal (load iframe only when opened) ---------- */
+  const videoModal = $('#videoModal');
+  const frame = $('#videoFrame');
+  videoModal?.addEventListener('show.bs.modal', () => { frame.src = frame.dataset.src; });
+  videoModal?.addEventListener('hidden.bs.modal', () => { frame.src = ''; });
+
+  /* ---------- Scroll reveal + counters ---------- */
+  function animateCount(el) {
+    const target = +el.dataset.count;
+    const start = performance.now();
+    const step = (now) => {
+      const p = Math.min((now - start) / 1600, 1);
+      el.textContent = Math.floor(target * (1 - Math.pow(1 - p, 3))).toLocaleString('en-IN');
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        en.target.classList.add('in-view');
+        $$('[data-count]', en.target).forEach((c) => { if (!c.dataset.done) { c.dataset.done = 1; animateCount(c); } });
+        io.unobserve(en.target);
+      });
+    }, { threshold: 0.12 });
+    $$('.reveal').forEach((el) => io.observe(el));
+  } else {
+    $$('.reveal').forEach((el) => el.classList.add('in-view'));
+    $$('[data-count]').forEach((c) => (c.textContent = c.dataset.count));
+  }
+
+
+  /* ---------- Christmas offer popup (all pages) ----------
+     Change the offer here. It shows only between start and end,
+     and stays hidden for 24 hours after the visitor closes it.        */
+  const XMAS = {
+    off: '25%',
+    start: new Date('2026-12-01T00:00:00'),
+    end: OFFER_END,
+    delay: 4000,        // ms after page load
+    hideHours: 24
+  };
+
+  (function xmasPopup() {
+    const now = new Date();
+    if (now < XMAS.start || now > XMAS.end) return;
+    if (Date.now() - (+localStorage.getItem('rc-xmas-closed') || 0) < XMAS.hideHours * 3600000) return;
+
+    const validTill = XMAS.end.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    const box = document.createElement('aside');
+    box.className = 'xmas-pop';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Christmas offer');
+    box.innerHTML = `
+      <div class="xmas-snow" aria-hidden="true"></div>
+      <i class="fa-solid fa-gifts xmas-deco" aria-hidden="true"></i>
+      <button type="button" class="xmas-close" aria-label="Close offer"><i class="fa-solid fa-xmark"></i></button>
+      <span class="xmas-badge"><span class="xmas-dot"></span> Christmas Offer</span>
+      <h4 class="xmas-title">Get <span>RentCab</span> rides at up to ${XMAS.off} off</h4>
+      <p class="xmas-text">Celebrate Christmas &amp; New Year with family trips across Bengal: Digha, Darjeeling &amp; more.</p>
+      <a href="tel:+${WHATSAPP_NUMBER}" class="xmas-code">
+        <span><i class="fa-solid fa-phone-volume me-2"></i>Urgent booking? Call <strong>${PHONE_DISPLAY}</strong></span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </a>
+      <a href="index.html?offer=christmas#booking" class="xmas-btn">Book Now <i class="fa-solid fa-arrow-right"></i></a>
+      <small class="xmas-valid"><i class="fa-regular fa-clock me-1"></i>Valid till ${validTill}</small>`;
+
+    const close = (remember = true) => {
+      if (remember) localStorage.setItem('rc-xmas-closed', Date.now());
+      box.classList.remove('show');
+      document.body.classList.remove('xmas-open');
+      setTimeout(() => box.remove(), 500);
+    };
+
+    box.querySelector('.xmas-close').addEventListener('click', () => close());
+    box.querySelector('.xmas-code').addEventListener('click', () => sessionStorage.setItem('rc-offer', OFFER_LABEL));
+    box.querySelector('.xmas-btn').addEventListener('click', (e) => {
+      sessionStorage.setItem('rc-offer', OFFER_LABEL);
+      if (bookingForm) {                       // already on the home page
+        e.preventDefault();
+        $('#booking').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('Christmas offer applied to your booking 🎄');
+      }
+      close();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box.isConnected && box.contains(document.activeElement)) close(); });
+
+    setTimeout(() => {
+      document.body.appendChild(box);
+      document.body.classList.add('xmas-open');
+      requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('show')));
+    }, XMAS.delay);
+  })();
+
+  /* ---------- Home blog slider ---------- */
+  (() => {
+    const track = $('.bs-track');
+    if (!track) return;
+    const section = track.closest('section');
+    const cards = [...track.children];
+    const dotsBox = section.querySelector('.bs-dots');
+    const prev = section.querySelector('.bs-nav[data-dir="-1"]');
+    const next = section.querySelector('.bs-nav[data-dir="1"]');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let pages = 0, timer = null, paused = false;
+
+    const step = () => cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : track.clientWidth;
+    const current = () => Math.round(track.scrollLeft / step());
+    const goTo = (i) => track.scrollTo({ left: Math.max(0, Math.min(i, pages - 1)) * step() });
+
+    const buildDots = () => {
+      const visible = Math.max(1, Math.round(track.clientWidth / step()));
+      const n = Math.max(1, cards.length - visible + 1);
+      if (n === pages) return;
+      pages = n;
+      dotsBox.innerHTML = '';
+      for (let i = 0; i < pages; i++) {
+        const d = document.createElement('button');
+        d.type = 'button';
+        d.className = 'bs-dot';
+        d.tabIndex = -1;
+        d.addEventListener('click', () => goTo(i));
+        dotsBox.appendChild(d);
+      }
+      dotsBox.hidden = pages < 2;
+      update();
+    };
+    const update = () => {
+      const i = Math.min(current(), pages - 1);
+      [...dotsBox.children].forEach((d, k) => d.classList.toggle('active', k === i));
+      const max = track.scrollWidth - track.clientWidth - 2;
+      if (prev) prev.disabled = track.scrollLeft <= 2;
+      if (next) next.disabled = track.scrollLeft >= max;
+    };
+
+    [prev, next].forEach((b) => b && b.addEventListener('click', () => goTo(current() + Number(b.dataset.dir))));
+    track.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+    window.addEventListener('resize', buildDots);
+    track.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); goTo(current() + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(current() - 1); }
+    });
+
+    // Gentle autoplay: pauses on hover, focus, touch or when off-screen
+    if (!reduceMotion) {
+      const pause = () => { paused = true; };
+      const resume = () => { paused = false; };
+      section.addEventListener('mouseenter', pause);
+      section.addEventListener('mouseleave', resume);
+      section.addEventListener('focusin', pause);
+      section.addEventListener('focusout', resume);
+      track.addEventListener('touchstart', pause, { passive: true });
+      new IntersectionObserver(([en]) => {
+        clearInterval(timer);
+        if (en.isIntersecting) timer = setInterval(() => {
+          if (!paused) goTo(current() >= pages - 1 ? 0 : current() + 1);
+        }, 5000);
+      }, { threshold: 0.4 }).observe(track);
+    }
+
+    buildDots();
+  })();
+
+  /* ---------- Inspect / view-source deterrent ----------
+     Blocks right-click and the usual developer-tool shortcuts. This only
+     deters casual copying: browser menus or disabling JS still get around it. */
+  (() => {
+    const isField = (el) => el && el.closest && el.closest('input, textarea, [contenteditable="true"]');
+
+    // Right-click menu (still allowed inside form fields so paste works)
+    document.addEventListener('contextmenu', (e) => { if (!isField(e.target)) e.preventDefault(); });
+
+    // Dragging images out of the page
+    document.addEventListener('dragstart', (e) => { if (e.target.tagName === 'IMG') e.preventDefault(); });
+
+    document.addEventListener('keydown', (e) => {
+      const k = (e.key || '').toLowerCase();
+      const mod = e.ctrlKey || e.metaKey;
+      const blocked =
+        e.key === 'F12' ||
+        (mod && e.shiftKey && ['i', 'j', 'c', 'k'].includes(k)) || // DevTools, console, inspector
+        (mod && e.altKey && ['i', 'j', 'c', 'u'].includes(k)) ||   // Mac DevTools / source
+        (mod && !e.shiftKey && ['u', 's'].includes(k));             // View source, Save page
+      if (blocked) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+  })();
+
+  /* ---------- Footer year ---------- */
+  const y = $('#year');
+  if (y) y.textContent = new Date().getFullYear();
+})();
