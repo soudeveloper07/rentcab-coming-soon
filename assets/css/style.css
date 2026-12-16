@@ -2036,3 +2036,8 @@ body.xmas-open .back-to-top.show { opacity: 0; visibility: hidden; }
 @media (max-width: 1199.98px) { .bs-card { flex-basis: calc((100% - 48px) / 3); } }
 @media (max-width: 991.98px)  { .bs-card { flex-basis: calc((100% - 24px) / 2); } }
 @media (max-width: 575.98px)  { .bs-track { gap: 16px; } .bs-card { flex-basis: 82%; } }
+@media (max-width: 425.98px) {
+   .promo-bar {
+    font-size: .65rem;
+}
+}
