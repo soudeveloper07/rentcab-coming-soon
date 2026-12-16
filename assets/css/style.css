@@ -1933,6 +1933,9 @@ body.xmas-open .back-to-top.show { opacity: 0; visibility: hidden; }
 
 /* ---------- Swipe rows on phones (services, routes) ---------- */
 @media (max-width: 575.98px) {
+   #countdown{
+      display:none !important;
+   }
   .row.m-scroll {
     flex-wrap: nowrap;
     overflow-x: auto;
