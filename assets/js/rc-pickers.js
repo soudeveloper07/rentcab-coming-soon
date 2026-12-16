@@ -61,9 +61,19 @@
     return backdrop;
   }
   function closeAll() { if (current) current.close(); }
-  function opened(anchor, close, sheet) {
+  // On phones a sheet is moved to <body>, so it sits above the backdrop and is
+  // not trapped by a parent's transform / z-index (that is what broke it before).
+  function mount(pop, home) {
+    pop._home = home;
+    const target = isMobile() && pop.classList.contains('rc-sheet') ? document.body : home;
+    if (pop.parentNode !== target) {
+      target.appendChild(pop);
+      void pop.offsetHeight;                 // restart the slide-in transition
+    }
+  }
+  function opened(anchor, close, sheet, pop) {
     if (current && current.anchor !== anchor) current.close();
-    current = { anchor, close };
+    current = { anchor, close, pop };
     anchor.classList.add('rc-open');
     if (sheet && isMobile()) {
       getBackdrop().classList.add('show');
@@ -77,14 +87,16 @@
     document.body.classList.remove('rc-sheet-open');
   }
   document.addEventListener('mousedown', (e) => {
-    if (current && !current.anchor.contains(e.target) && !e.target.closest('.rc-backdrop')) closeAll();
+    if (current && !current.anchor.contains(e.target) && !current.pop?.contains(e.target) && !e.target.closest('.rc-backdrop')) closeAll();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && current) closeAll(); });
   // Close on real width changes only (phone keyboards change just the height)
   let lastWidth = window.innerWidth;
   window.addEventListener('resize', () => {
-    if (window.innerWidth !== lastWidth && current) closeAll();
+    if (window.innerWidth === lastWidth) return;
     lastWidth = window.innerWidth;
+    closeAll();
+    if (!isMobile()) $$('body > .rc-pop').forEach((p) => p._home?.appendChild(p));
   });
 
   // Open above / align right when there is no room
@@ -92,8 +104,12 @@
     pop.classList.remove('drop-up', 'align-right');
     if (isMobile() && pop.classList.contains('rc-sheet')) return;
     const r = anchor.getBoundingClientRect();
+    const need = pop.offsetHeight + 16;
     const below = window.innerHeight - r.bottom;
-    if (below < pop.offsetHeight + 16 && r.top > below) pop.classList.add('drop-up');
+    const above = r.top - (document.getElementById('mainNav')?.offsetHeight || 0);
+    if (below < need && above >= need) pop.classList.add('drop-up');
+    // no room on either side: keep it below and scroll the page just enough to show it
+    else if (below < need) window.scrollBy({ top: need - below, behavior: 'smooth' });
     if (r.left + pop.offsetWidth > document.documentElement.clientWidth - 12) pop.classList.add('align-right');
   }
 
@@ -167,7 +183,8 @@
       closed(wrap);
     };
     const open = () => {
-      opened(wrap, close, true);
+      mount(pop, wrap);
+      opened(wrap, close, true, pop);
       pop.classList.add('show');
       trig.setAttribute('aria-expanded', 'true');
       place(wrap, pop);
@@ -267,7 +284,7 @@
     const open = () => {
       render();
       if (!list.children.length) return close();
-      opened(anchor, close, false);
+      opened(anchor, close, false, pop);
       pop.classList.add('show');
       input.setAttribute('aria-expanded', 'true');
       place(anchor, pop);
@@ -452,7 +469,8 @@
         st.period = h < 6 ? 'early' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
       }
       render();
-      opened(anchor, close, true);
+      mount(pop, anchor);
+      opened(anchor, close, true, pop);
       pop.classList.add('show');
       place(anchor, pop);
     };

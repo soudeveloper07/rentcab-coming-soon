@@ -4,12 +4,26 @@
 (function () {
   'use strict';
 
+  /* ---------- Clean URLs: hide ".html" in the address bar (no server config) ----------
+     about.html -> /about, index.html -> /. Links in the pages still point to the
+     real .html files, so the site works on any static host. If a visitor reloads or
+     shares the clean URL, 404.html sends them to the right page.
+     Skipped for file:// and localhost so local preview / live reload keeps working. */
+  (function cleanUrl() {
+    const local = location.protocol === 'file:' || ['localhost', '127.0.0.1', ''].includes(location.hostname);
+    if (local || !/\.html$/i.test(location.pathname) || /\/404\.html$/i.test(location.pathname)) return;
+    const clean = location.pathname.replace(/(^|\/)index\.html$/i, '$1').replace(/\.html$/i, '');
+    try { history.replaceState(history.state, '', (clean || '/') + location.search + location.hash); } catch (e) { /* keep the .html URL */ }
+  })();
+
   /* ---------- Business settings ---------- */
-  const WHATSAPP_NUMBER = '910000000000';                 // +910000000000 (no "+" or spaces)
-  const ENQUIRY_EMAIL = 'goutamsadhukhan446@gmail.com';   // enquiries are also sent here
+  // const WHATSAPP_NUMBER = '918116427064'; 
+  const WHATSAPP_NUMBER = '918116427064';                 // +918116427064 (no "+" or spaces)
+  // const ENQUIRY_EMAIL = 'rentcabonline@gmail.com';   // enquiries are also sent here
+  const ENQUIRY_EMAIL = 'rentcabonline@gmail.com';
   const OFFER_END = new Date('2027-01-01T23:59:59');      // Christmas offer end (top bar countdown)
   const OFFER_LABEL = 'Christmas Offer (up to 25% off)';  // added to booking messages
-  const PHONE_DISPLAY = '+910000000000';
+  const PHONE_DISPLAY = '+918116427064';
 
   const img = (id, w = 700) => `https://images.unsplash.com/photo-${id}?auto=compress&fm=png&w=${w}&q=80`;
 
@@ -294,7 +308,7 @@
       chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
     });
 
-    // Pre-fill from links on other pages: index.html?trip=intercity&from=Kolkata&to=Digha&car=...#booking
+    // Pre-fill from links on other pages: /?trip=intercity&from=Kolkata&to=Digha&car=...#booking
     setTrip(tripNames[params.get('trip')] ? params.get('trip') : 'local');
     if (params.get('from') || params.get('to')) {
       setTimeout(() => fillRoute(params.get('from'), params.get('to'), tripInput.value, false), 400);
@@ -515,98 +529,29 @@
     }, XMAS.delay);
   })();
 
-  /* ---------- Home blog slider ---------- */
-  (() => {
-    const track = $('.bs-track');
+  /* ---------- Home blog slider (arrows + dots) ---------- */
+  $$('.bs-slider').forEach((box) => {
+    const track = $('.bs-track', box);
+    const dots = $('.bs-dots', box);
+    const navs = $$('.bs-nav', box.closest('section') || document);
     if (!track) return;
-    const section = track.closest('section');
-    const cards = [...track.children];
-    const dotsBox = section.querySelector('.bs-dots');
-    const prev = section.querySelector('.bs-nav[data-dir="-1"]');
-    const next = section.querySelector('.bs-nav[data-dir="1"]');
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let pages = 0, timer = null, paused = false;
-
-    const step = () => cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : track.clientWidth;
-    const current = () => Math.round(track.scrollLeft / step());
-    const goTo = (i) => track.scrollTo({ left: Math.max(0, Math.min(i, pages - 1)) * step() });
-
-    const buildDots = () => {
-      const visible = Math.max(1, Math.round(track.clientWidth / step()));
-      const n = Math.max(1, cards.length - visible + 1);
-      if (n === pages) return;
-      pages = n;
-      dotsBox.innerHTML = '';
-      for (let i = 0; i < pages; i++) {
-        const d = document.createElement('button');
-        d.type = 'button';
-        d.className = 'bs-dot';
-        d.tabIndex = -1;
-        d.addEventListener('click', () => goTo(i));
-        dotsBox.appendChild(d);
-      }
-      dotsBox.hidden = pages < 2;
-      update();
+    const step = () => {
+      const card = $('.bs-card', track);
+      return card ? card.getBoundingClientRect().width + parseFloat(getComputedStyle(track).columnGap || 0) : track.clientWidth;
     };
     const update = () => {
-      const i = Math.min(current(), pages - 1);
-      [...dotsBox.children].forEach((d, k) => d.classList.toggle('active', k === i));
-      const max = track.scrollWidth - track.clientWidth - 2;
-      if (prev) prev.disabled = track.scrollLeft <= 2;
-      if (next) next.disabled = track.scrollLeft >= max;
+      const max = track.scrollWidth - track.clientWidth;
+      const pages = Math.max(1, Math.ceil(track.scrollWidth / track.clientWidth - 0.05));
+      if (dots && dots.children.length !== pages) dots.innerHTML = '<span class="bs-dot"></span>'.repeat(pages);
+      const at = max <= 0 ? 0 : Math.round((track.scrollLeft / max) * (pages - 1));
+      Array.from(dots?.children || []).forEach((d, i) => d.classList.toggle('active', i === at));
+      navs.forEach((b) => { b.disabled = +b.dataset.dir < 0 ? track.scrollLeft <= 2 : track.scrollLeft >= max - 2; });
     };
-
-    [prev, next].forEach((b) => b && b.addEventListener('click', () => goTo(current() + Number(b.dataset.dir))));
-    track.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
-    window.addEventListener('resize', buildDots);
-    track.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') { e.preventDefault(); goTo(current() + 1); }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(current() - 1); }
-    });
-
-    // Gentle autoplay: pauses on hover, focus, touch or when off-screen
-    if (!reduceMotion) {
-      const pause = () => { paused = true; };
-      const resume = () => { paused = false; };
-      section.addEventListener('mouseenter', pause);
-      section.addEventListener('mouseleave', resume);
-      section.addEventListener('focusin', pause);
-      section.addEventListener('focusout', resume);
-      track.addEventListener('touchstart', pause, { passive: true });
-      new IntersectionObserver(([en]) => {
-        clearInterval(timer);
-        if (en.isIntersecting) timer = setInterval(() => {
-          if (!paused) goTo(current() >= pages - 1 ? 0 : current() + 1);
-        }, 5000);
-      }, { threshold: 0.4 }).observe(track);
-    }
-
-    buildDots();
-  })();
-
-  /* ---------- Inspect / view-source deterrent ----------
-     Blocks right-click and the usual developer-tool shortcuts. This only
-     deters casual copying: browser menus or disabling JS still get around it. */
-  (() => {
-    const isField = (el) => el && el.closest && el.closest('input, textarea, [contenteditable="true"]');
-
-    // Right-click menu (still allowed inside form fields so paste works)
-    document.addEventListener('contextmenu', (e) => { if (!isField(e.target)) e.preventDefault(); });
-
-    // Dragging images out of the page
-    document.addEventListener('dragstart', (e) => { if (e.target.tagName === 'IMG') e.preventDefault(); });
-
-    document.addEventListener('keydown', (e) => {
-      const k = (e.key || '').toLowerCase();
-      const mod = e.ctrlKey || e.metaKey;
-      const blocked =
-        e.key === 'F12' ||
-        (mod && e.shiftKey && ['i', 'j', 'c', 'k'].includes(k)) || // DevTools, console, inspector
-        (mod && e.altKey && ['i', 'j', 'c', 'u'].includes(k)) ||   // Mac DevTools / source
-        (mod && !e.shiftKey && ['u', 's'].includes(k));             // View source, Save page
-      if (blocked) { e.preventDefault(); e.stopPropagation(); }
-    }, true);
-  })();
+    navs.forEach((b) => b.addEventListener('click', () => track.scrollBy({ left: step() * +b.dataset.dir, behavior: 'smooth' })));
+    track.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  });
 
   /* ---------- Footer year ---------- */
   const y = $('#year');
