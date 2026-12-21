@@ -9,12 +9,34 @@
      real .html files, so the site works on any static host. If a visitor reloads or
      shares the clean URL, 404.html sends them to the right page.
      Skipped for file:// and localhost so local preview / live reload keeps working. */
-  (function cleanUrl() {
-    const local = location.protocol === 'file:' || ['localhost', '127.0.0.1', ''].includes(location.hostname);
-    if (local || !/\.html$/i.test(location.pathname) || /\/404\.html$/i.test(location.pathname)) return;
-    const clean = location.pathname.replace(/(^|\/)index\.html$/i, '$1').replace(/\.html$/i, '');
-    try { history.replaceState(history.state, '', (clean || '/') + location.search + location.hash); } catch (e) { /* keep the .html URL */ }
-  })();
+
+/* ---------- Clean URLs: keep services.html visible ---------- */
+(function cleanUrl() {
+  const local = location.protocol === 'file:' ||
+    ['localhost', '127.0.0.1', ''].includes(location.hostname);
+
+  // Keep services.html unchanged; clean all other HTML URLs
+  if (
+    local ||
+    /\/services\.html$/i.test(location.pathname) ||
+    !/\.html$/i.test(location.pathname) ||
+    /\/404\.html$/i.test(location.pathname)
+  ) return;
+
+  const clean = location.pathname
+    .replace(/(^|\/)index\.html$/i, '$1')
+    .replace(/\.html$/i, '');
+
+  try {
+    history.replaceState(
+      history.state,
+      '',
+      (clean || '/') + location.search + location.hash
+    );
+  } catch (e) {
+    // Keep the original .html URL
+  }
+})();
 
   /* ---------- Business settings ---------- */
   // const WHATSAPP_NUMBER = '918116427064'; 
