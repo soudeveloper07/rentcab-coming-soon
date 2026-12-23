@@ -47,6 +47,12 @@
   const OFFER_LABEL = 'Christmas Offer (up to 25% off)';  // added to booking messages
   const PHONE_DISPLAY = '+918116427064';
 
+  // Supabase — every booking / enquiry is saved to the "bookings" table.
+  // The publishable key is meant to be public; the table only allows inserts (RLS).
+  // Never put the secret / service_role key here.
+  const SUPABASE_URL = 'https://wjimwgfapjqobzamaxxk.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_GNUAc68UgGSO2sMgiwHkiw_bKXAgiia';
+
   const CAR_IMG = 'assets/images/cars/';
 
   /* ---------- Cab list (edit prices / cars here) ----------
@@ -96,6 +102,23 @@
   }
   function sendEmail(subject, text) {
     location.href = `mailto:${ENQUIRY_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+  }
+
+  /* ---------- Save to Supabase ----------
+     Runs in the background and never blocks WhatsApp / email: if saving fails,
+     the customer's message still goes out. Not awaited on purpose — window.open
+     must run straight from the click or the browser blocks the popup. */
+  function saveBooking(row) {
+    const when = row.pickup_at ? new Date(row.pickup_at) : null;   // "YYYY-MM-DDTHH:mm" in the visitor's local time
+    const body = { ...row, pickup_at: when && !isNaN(when) ? when.toISOString() : null, offer: sessionStorage.getItem('rc-offer') || null };
+    Object.keys(body).forEach((k) => { if (body[k] === '') body[k] = null; });
+    fetch(`${SUPABASE_URL}/rest/v1/bookings`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify(body)
+    })
+      .then((r) => { if (!r.ok) r.text().then((t) => console.warn('Booking not saved:', r.status, t)); })
+      .catch((err) => console.warn('Booking not saved:', err));
   }
 
   /* ---------- Toast helper ---------- */
@@ -378,6 +401,17 @@
         offerLine()
       ].filter(Boolean).join('\n');
 
+      saveBooking({
+        source: 'home',
+        trip_type: tripNames[trip],
+        pickup: val('#bkFrom'),
+        drop_to: trip === 'local' ? '' : val('#bkTo'),
+        package: trip === 'local' ? $('#bkPackage').selectedOptions[0].text : '',
+        pickup_at: dateInput.dataset.iso,
+        phone: `+91${val('#bkPhone')}`,
+        cab: selectedCar || ''
+      });
+
       const via = e.submitter?.dataset.send || 'whatsapp';
       if (via === 'email') {
         sendEmail(`Cab Booking Enquiry – ${tripNames[trip]}`, text);
@@ -423,6 +457,20 @@
         offerLine(),
         val('#enqMsg') ? `Message: ${val('#enqMsg')}` : ''
       ].filter(Boolean).join('\n');
+
+      saveBooking({
+        source: 'contact',
+        name: val('#enqName'),
+        phone: `+91${val('#enqPhone')}`,
+        email: val('#enqEmail'),
+        trip_type: trip.selectedOptions[0].text,
+        pickup: val('#enqFrom'),
+        drop_to: val('#enqTo'),
+        pickup_at: $('#enqDate').dataset.iso,
+        passengers: val('#enqPax'),
+        cab: val('#enqCab'),
+        message: val('#enqMsg')
+      });
 
       const via = e.submitter?.dataset.send || 'whatsapp';
       if (via === 'email') {
