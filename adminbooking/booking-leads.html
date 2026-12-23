@@ -468,6 +468,21 @@
     .mitem.danger { color: var(--p); }
     .mitem.danger i { background: var(--ps); color: var(--p); }
 
+    /* Lead options sheet + delete confirmation */
+    .ls-head { display: flex; align-items: center; gap: 12px; }
+    .ls-txt { flex: 1; min-width: 0; }
+    .ls-txt h2 { margin: 0; font: 700 18px/1.25 var(--fh); color: var(--h); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ls-txt p { margin: 2px 0 0; font-size: 13px; color: var(--m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ls-confirm { padding-top: 4px; text-align: center; }
+    .cf-ic { width: 64px; height: 64px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 22px; background: var(--ps); color: var(--p); font-size: 24px; }
+    .ls-confirm h2 { margin: 0 0 6px; font: 700 20px var(--fh); color: var(--h); }
+    .ls-confirm p { max-width: 320px; margin: 0 auto; color: var(--t); }
+    .ls-confirm p b { display: block; margin-bottom: 4px; color: var(--h); word-break: break-word; }
+    .ls-confirm .sheet-foot { grid-template-columns: 1fr 1fr; margin-top: 22px; }
+    .btn-danger { background: var(--p); border-color: var(--p); color: #fff; box-shadow: 0 8px 20px rgba(212, 0, 0, .22); }
+    .btn-danger:hover { background: var(--pd); border-color: var(--pd); }
+    .lead.removing, tr.removing { opacity: 0; transform: scale(.97); transition: opacity .25s, transform .25s; }
+
     /* ---------- Pull to refresh, toast ---------- */
     .ptr {
       position: fixed; top: 0; left: 50%; z-index: 40; width: 42px; height: 42px; margin-left: -21px; display: grid; place-items: center;
@@ -549,7 +564,7 @@
       }
       .sheet.open { opacity: 1; transform: none; transition: transform .18s var(--ease), opacity .18s, visibility 0s; }
       .grab { display: none; }
-      #accSheet { width: 320px; }
+      #accSheet, #leadSheet { width: 330px; }
     }
 
     /* ---------- Wide screens: greeting and stats side by side ---------- */
@@ -731,6 +746,31 @@
     </div>
   </section>
 
+  <section class="sheet" id="leadSheet" role="dialog" aria-modal="true" aria-labelledby="lsName">
+    <div class="grab"></div>
+    <div id="lsMenu">
+      <div class="ls-head">
+        <div class="av" id="lsAv" aria-hidden="true"></div>
+        <div class="ls-txt"><h2 id="lsName"></h2><p id="lsSub"></p></div>
+        <button class="x" type="button" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="menu">
+        <button class="mitem" id="lsCopy" type="button"><i class="fa-regular fa-copy"></i>Copy number</button>
+        <a class="mitem" id="lsMail" href="#"><i class="fa-regular fa-envelope"></i>Send email</a>
+        <button class="mitem danger" id="lsDelete" type="button"><i class="fa-regular fa-trash-can"></i>Delete lead</button>
+      </div>
+    </div>
+    <div class="ls-confirm" id="lsConfirm" hidden>
+      <div class="cf-ic"><i class="fa-regular fa-trash-can"></i></div>
+      <h2 id="cfTitle">Delete this lead?</h2>
+      <p><b id="cfWho"></b>This booking will be removed for good. You can't undo this.</p>
+      <div class="sheet-foot">
+        <button class="btn" id="cfCancel" type="button">Cancel</button>
+        <button class="btn btn-danger" id="cfDelete" type="button"><i class="fa-regular fa-trash-can"></i>Delete</button>
+      </div>
+    </div>
+  </section>
+
   <div class="ptr" id="ptr" aria-hidden="true"><i class="fa-solid fa-arrow-down a"></i><i class="fa-solid fa-rotate b"></i></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -838,7 +878,7 @@
       el.classList.toggle('err', isError);
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+      toastTimer = setTimeout(() => el.classList.remove('show'), isError ? 5000 : 3000);   // errors stay longer
     }
     function showLoginError(msg) { const el = $('#lgErr'); el.textContent = msg; el.hidden = !msg; }
     function showLoadError(msg) { const el = $('#loadErr'); el.textContent = msg; el.hidden = !msg; }
@@ -1094,7 +1134,7 @@
       const two = !!r.drop_to;
       const classes = ['lead', status === 'new' && 'is-new', freshIds.has(String(r.id)) && 'fresh'].filter(Boolean).join(' ');
 
-      return `<article class="${classes}" data-row>
+      return `<article class="${classes}" data-row="${esc(r.id)}">
         <div class="lead-top">
           <div class="av" style="--c:${fg};--cb:${bg}" aria-hidden="true">${esc(initials(r.name))}</div>
           <div class="who">
@@ -1116,8 +1156,7 @@
         <div class="lead-actions">
           <a class="act call${c.off}" ${c.tel}><i class="fa-solid fa-phone"></i><span class="t">Call</span></a>
           <a class="act wa${c.off}" ${c.wa}><i class="fa-brands fa-whatsapp"></i><span class="t">WhatsApp</span></a>
-          ${r.email ? `<a class="act sq" href="mailto:${esc(r.email)}" aria-label="Email ${esc(r.email)}" title="Email"><i class="fa-regular fa-envelope"></i></a>` : ''}
-          <button class="act sq${c.off}" type="button" data-copy="${esc(c.copy)}" aria-label="Copy number" title="Copy number"><i class="fa-regular fa-copy"></i></button>
+          <button class="act sq" type="button" data-more="${esc(r.id)}" aria-haspopup="dialog" aria-label="More options: copy, email, delete" title="More"><i class="fa-solid fa-ellipsis"></i></button>
         </div>
       </article>`;
     }
@@ -1134,7 +1173,7 @@
       ].filter(Boolean).map(esc).join(' · ');
       const classes = [status === 'new' && 'is-new', freshIds.has(String(r.id)) && 'fresh'].filter(Boolean).join(' ');
 
-      return `<tr class="${classes}" data-row>
+      return `<tr class="${classes}" data-row="${esc(r.id)}">
         <td><div class="strong nowrap">${esc(fmtDate(r.created_at))}</div><div class="sub">${esc(ago(r.created_at))}</div></td>
         <td>
           <div class="cust">
@@ -1162,7 +1201,7 @@
           <div class="actions">
             <a class="icon-btn call${c.off}" ${c.tel} title="Call" aria-label="Call"><i class="fa-solid fa-phone"></i></a>
             <a class="icon-btn wa${c.off}" ${c.wa} title="WhatsApp" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
-            <button class="icon-btn${c.off}" type="button" data-copy="${esc(c.copy)}" title="Copy number" aria-label="Copy number"><i class="fa-regular fa-copy"></i></button>
+            <button class="icon-btn" type="button" data-more="${esc(r.id)}" aria-haspopup="dialog" title="More: copy, email, delete" aria-label="More options: copy, email, delete"><i class="fa-solid fa-ellipsis"></i></button>
           </div>
         </td>
       </tr>`;
@@ -1231,19 +1270,15 @@
       toast(`Marked as ${cap(next)}`);
     });
 
-    /* ---------- Card clicks: message expand, copy number ---------- */
+    /* ---------- Card clicks: message expand, more options ---------- */
     function toggleMsg(m) {
       const open = m.classList.toggle('open');
       m.setAttribute('aria-expanded', open);
       if (open) openMsgs.add(m.dataset.msg); else openMsgs.delete(m.dataset.msg);
     }
-    $('#list').addEventListener('click', async (e) => {
-      const copyBtn = e.target.closest('[data-copy]');
-      if (copyBtn) {
-        try { await navigator.clipboard.writeText(copyBtn.dataset.copy); toast('Number copied'); }
-        catch { toast('Could not copy the number', true); }
-        return;
-      }
+    $('#list').addEventListener('click', (e) => {
+      const more = e.target.closest('[data-more]');
+      if (more) { openLeadSheet(more.dataset.more, more); return; }
       const m = e.target.closest('.msg');
       if (m && !String(window.getSelection() || '')) toggleMsg(m);
     });
@@ -1304,9 +1339,13 @@
     let lastFocus = null;
 
     function positionSheet(el, anchor) {
+      if (!anchor.isConnected) { closeSheet(false); return; }
       const r = anchor.getBoundingClientRect();
-      if (r.bottom < 0) { closeSheet(); return; }
-      el.style.setProperty('--top', `${Math.round(r.bottom + 10)}px`);
+      if (r.bottom < 0 || r.top > window.innerHeight) { closeSheet(false); return; }
+      const h = el.scrollHeight;
+      let top = r.bottom + 10;
+      if (top + h > window.innerHeight - 12 && r.top - 10 - h > 12) top = r.top - 10 - h;   // no room below: open above
+      el.style.setProperty('--top', `${Math.round(top)}px`);
       el.style.setProperty('--right', `${Math.max(12, Math.round(window.innerWidth - r.right))}px`);
     }
     function openSheet(el, anchor) {
@@ -1334,6 +1373,84 @@
       document.body.classList.remove('lock');
       if (restoreFocus && lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
     }
+
+    /* ---------- Lead options: copy, email, delete ---------- */
+    const leadSheet = $('#leadSheet');
+    let sheetLead = null;
+
+    function showLeadPanel(confirm) {
+      $('#lsMenu').hidden = confirm;
+      $('#lsConfirm').hidden = !confirm;
+      leadSheet.setAttribute('aria-labelledby', confirm ? 'cfTitle' : 'lsName');
+      if (leadSheet._anchor && !mqPhone.matches) positionSheet(leadSheet, leadSheet._anchor);
+    }
+    function openLeadSheet(id, anchor) {
+      const r = rows.find((x) => String(x.id) === String(id));
+      if (!r) return;
+      if (openSheetEl === leadSheet && sheetLead === r) { closeSheet(); return; }
+      closeSheet(false);
+      sheetLead = r;
+      const [fg, bg] = tone(r.name || r.phone);
+      const av = $('#lsAv');
+      av.textContent = initials(r.name);
+      av.style.setProperty('--c', fg);
+      av.style.setProperty('--cb', bg);
+      $('#lsName').textContent = r.name || 'No name';
+      $('#lsSub').textContent = [prettyPhone(r.phone), r.drop_to ? `${r.pickup || '—'} → ${r.drop_to}` : r.pickup].filter(Boolean).join(' · ');
+      $('#lsCopy').hidden = !contact(r).copy;
+      $('#lsMail').hidden = !r.email;
+      if (r.email) $('#lsMail').href = `mailto:${r.email}`;
+      $('#cfWho').textContent = [r.name || 'No name', prettyPhone(r.phone)].filter(Boolean).join(' · ');
+      showLeadPanel(false);
+      openSheet(leadSheet, anchor);
+    }
+
+    $('#lsCopy').addEventListener('click', async () => {
+      const text = sheetLead ? contact(sheetLead).copy : '';
+      closeSheet();
+      try { await navigator.clipboard.writeText(text); toast('Number copied'); }
+      catch { toast('Could not copy the number', true); }
+    });
+    $('#lsMail').addEventListener('click', () => closeSheet(false));
+    $('#lsDelete').addEventListener('click', () => { showLeadPanel(true); $('#cfCancel').focus({ preventScroll: true }); });
+    $('#cfCancel').addEventListener('click', () => closeSheet());
+
+    $('#cfDelete').addEventListener('click', async () => {
+      const r = sheetLead;
+      if (!r) return;
+      const btn = $('#cfDelete');
+      btn.disabled = true;
+      $('#cfCancel').disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-circle-notch spin"></i>Deleting…';
+
+      let res;
+      try {
+        res = await sb.from('bookings').delete().eq('id', r.id).select('id');
+      } catch (err) {
+        res = { data: null, error: err };
+      }
+      btn.disabled = false;
+      $('#cfCancel').disabled = false;
+      btn.innerHTML = '<i class="fa-regular fa-trash-can"></i>Delete';
+
+      // No error but nothing deleted = Supabase row-level security blocked it (delete policy missing).
+      if (res.error || !res.data || !res.data.length) {
+        const denied = !res.error || res.error.code === '42501';
+        toast(denied
+          ? 'Delete is not allowed yet. Add the delete policy in Supabase first.'
+          : `Could not delete: ${res.error.message || 'please try again'}`, true);
+        return;
+      }
+
+      closeSheet(false);
+      sheetLead = null;
+      const id = String(r.id);
+      rows = rows.filter((x) => String(x.id) !== id);
+      openMsgs.delete(id);
+      const el = document.querySelector(`#list [data-row="${CSS.escape(id)}"]`);
+      if (el) { el.classList.add('removing'); setTimeout(render, 260); } else render();
+      toast('Lead deleted');
+    });
 
     $('#filterBtn').addEventListener('click', (e) => openSheet($('#filterSheet'), e.currentTarget));
     $('#meBtn').addEventListener('click', (e) => openSheet($('#accSheet'), e.currentTarget));
@@ -1421,13 +1538,14 @@
     function startTimer() {
       stopTimer();
       timer = setInterval(() => {
-        const busy = document.activeElement && document.activeElement.matches('select[data-id]');
+        // don't redraw the list while a status picker or a sheet (e.g. delete confirm) is open
+        const busy = openSheetEl || (document.activeElement && document.activeElement.matches('select[data-id]'));
         if (document.visibilityState === 'visible' && !busy) load(true);
       }, REFRESH_MS);
     }
     function stopTimer() { clearInterval(timer); timer = null; }
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && timer) load(true);
+      if (document.visibilityState === 'visible' && timer && !openSheetEl) load(true);
     });
 
     /* ---------- Start ---------- */
