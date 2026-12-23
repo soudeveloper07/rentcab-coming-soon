@@ -285,7 +285,7 @@ img { max-width: 100%; }
   border-radius: var(--rc-radius-lg);
   margin: 12px;
   min-height: 680px;
-  background-image: var(--rc-overlay), url("https://images.unsplash.com/photo-1536421469767-80559bb6f5e1?auto=compress&fm=png&w=1800&q=80");
+  background-image: var(--rc-overlay), url("../images/banner.jfif");
   background-size: cover;
   background-position: center;
   color: #fff;
@@ -579,10 +579,10 @@ img { max-width: 100%; }
 .cat-tile .cat-name, .cat-tile .cat-foot { position: absolute; left: 22px; right: 22px; z-index: 1; color: #fff; }
 .cat-tile .cat-name { top: 22px; font-family: var(--rc-font-head); font-size: 1.5rem; font-weight: 700; }
 .cat-tile .cat-foot { bottom: 22px; }
-.route-digha      { background-image: url("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=compress&fm=png&w=700&q=80"); }
-.route-darjeeling { background-image: url("https://images.unsplash.com/photo-1622308644420-b20142dc993c?auto=compress&fm=png&w=700&q=80"); }
-.route-local      { background-image: url("https://images.unsplash.com/photo-1558431382-27e303142255?auto=compress&fm=png&w=700&q=80"); }
-.route-airport    { background-image: url("https://images.unsplash.com/photo-1571679654681-ba01b9e1e117?auto=compress&fm=png&w=700&q=80"); }
+.route-digha      { background-image: url("../images/photos/beach.jpg"); }
+.route-darjeeling { background-image: url("../images/photos/darjeeling.jpg"); }
+.route-local      { background-image: url("../images/photos/victoria-memorial.jpg"); }
+.route-airport    { background-image: url("../images/photos/vidyasagar-setu.jpg"); }
 
 .route-chip {
   background: var(--rc-surface);
@@ -681,7 +681,7 @@ img { max-width: 100%; }
   position: relative;
   border-radius: var(--rc-radius-lg);
   margin: 0 12px;
-  background-image: var(--rc-overlay), url("https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=compress&fm=png&w=1800&q=80");
+  background-image: var(--rc-overlay), url("../images/photos/yellow-car.jpg");
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
@@ -1067,14 +1067,14 @@ img { max-width: 100%; }
 .rc-breadcrumb a:hover { color: var(--rc-primary); }
 .rc-breadcrumb .active { color: #ff4d4d; }
 
-.ph-about    { background-image: var(--rc-overlay), url("https://images.unsplash.com/photo-1558431382-27e303142255?auto=compress&fm=png&w=1800&q=80"); }
-.ph-services { background-image: var(--rc-overlay), url("https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=compress&fm=png&w=1800&q=80"); }
-.ph-cabs     { background-image: var(--rc-overlay), url("https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=compress&fm=png&w=1800&q=80"); }
-.ph-routes   { background-image: var(--rc-overlay), url("https://images.unsplash.com/photo-1622308644420-b20142dc993c?auto=compress&fm=png&w=1800&q=80"); }
-.ph-blog     { background-image: var(--rc-overlay), url("https://images.unsplash.com/photo-1571679654681-ba01b9e1e117?auto=compress&fm=png&w=1800&q=80"); }
-.ph-contact  { background-image: var(--rc-overlay), url("https://images.unsplash.com/photo-1536421469767-80559bb6f5e1?auto=compress&fm=png&w=1800&q=80"); }
-.ph-faq      { background-image: var(--rc-overlay), url("https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=compress&fm=png&w=1800&q=80"); }
-.ph-legal    { background-image: var(--rc-overlay), url("https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=compress&fm=png&w=1800&q=80"); }
+.ph-about    { background-image: var(--rc-overlay), url("../images/photos/victoria-memorial.jpg"); }
+.ph-services { background-image: var(--rc-overlay), url("../images/photos/cab-on-road.jpg"); }
+.ph-cabs     { background-image: var(--rc-overlay), url("../images/photos/cabs-banner.jpg"); }
+.ph-routes   { background-image: var(--rc-overlay), url("../images/photos/darjeeling.jpg"); }
+.ph-blog     { background-image: var(--rc-overlay), url("../images/photos/vidyasagar-setu.jpg"); }
+.ph-contact  { background-image: var(--rc-overlay), url("../images/photos/howrah-bridge.jpg"); }
+.ph-faq      { background-image: var(--rc-overlay), url("../images/photos/himalaya.jpg"); }
+.ph-legal    { background-image: var(--rc-overlay), url("../images/photos/yellow-car.jpg"); }
 
 /* Generic card */
 .rc-card {
