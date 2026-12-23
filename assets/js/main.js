@@ -64,6 +64,27 @@
 
   const $ = (sel, ctx = document) => ctx.querySelector(sel);
   const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+
+  /* ---------- Block "Inspect" shortcuts and right-click (deterrent only) ----------
+     Stops right-click, F12, Ctrl+Shift+I / J / C / K, Ctrl+U and the macOS
+     Cmd+Option+I / J / C / U shortcuts. It cannot fully hide the code: the
+     browser menu, disabling JavaScript or a "view-source:" link still work.
+     Right-click is blocked only for mouse users, so phone users can still
+     long-press to copy a number or open a link. */
+  if (matchMedia('(pointer: fine)').matches) {
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  document.addEventListener('keydown', (e) => {
+    const code = e.code;
+    const ctrl = e.ctrlKey || e.metaKey;
+    const blocked =
+      e.key === 'F12' ||
+      (ctrl && e.shiftKey && ['KeyI', 'KeyJ', 'KeyC', 'KeyK'].includes(code)) || // DevTools, console, element picker
+      (e.metaKey && e.altKey && ['KeyI', 'KeyJ', 'KeyC', 'KeyU'].includes(code)) || // macOS DevTools / source
+      (ctrl && !e.shiftKey && !e.altKey && code === 'KeyU');                         // View page source
+    if (blocked) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
   const rupee = (n) => '₹' + n.toLocaleString('en-IN');
   const params = new URLSearchParams(location.search);
   const val = (sel) => ($(sel)?.value || '').trim();
@@ -574,6 +595,39 @@
     window.addEventListener('resize', update);
     update();
   });
+
+  /* ---------- Legal pages: highlight current section in "On this page" ---------- */
+  const tocLinks = $$('#legalToc a');
+  if (tocLinks.length) {
+    const heads = tocLinks.map((a) => document.querySelector(a.getAttribute('href')));
+    let ticking = false;
+    const spy = () => {
+      ticking = false;
+      let idx = 0;
+      heads.forEach((h, i) => { if (h && h.getBoundingClientRect().top <= 140) idx = i; });
+      tocLinks.forEach((a, i) => {
+        a.classList.toggle('active', i === idx);
+        if (i === idx) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      });
+    };
+    window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(spy); } }, { passive: true });
+    spy();
+  }
+  /* Mobile section list: close it once a section is picked */
+  $$('.legal-toc-mobile a').forEach((a) => a.addEventListener('click', () => { a.closest('details').open = false; }));
+
+  /* ---------- Contact page: switch map between Kolkata and Burdwan ---------- */
+  const locMap = $('#locationMap');
+  if (locMap) {
+    $$('.map-tab').forEach((btn) => btn.addEventListener('click', () => {
+      $$('.map-tab').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      locMap.src = `https://www.google.com/maps?q=${btn.dataset.map}&output=embed`;
+      locMap.title = btn.dataset.mapTitle;
+    }));
+  }
 
   /* ---------- Footer year ---------- */
   const y = $('#year');
