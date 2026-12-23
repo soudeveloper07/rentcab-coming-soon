@@ -47,19 +47,18 @@
   const OFFER_LABEL = 'Christmas Offer (up to 25% off)';  // added to booking messages
   const PHONE_DISPLAY = '+918116427064';
 
-  const img = (id, w = 700) => `https://images.unsplash.com/photo-${id}?auto=compress&fm=png&w=${w}&q=80`;
+  const CAR_IMG = 'assets/images/cars/';
 
   /* ---------- Cab list (edit prices / cars here) ----------
-     To use your own car photos, put PNG files in assets/images/cars/
-     and set image: 'assets/images/cars/dzire.png'                       */
+     Car photos live in assets/images/cars/ — set image: CAR_IMG + 'file-name.png' */
   const FLEET = [
-    { name: 'Maruti WagonR',        type: 'hatchback', label: 'Hatchback', seats: 4, bags: 2, perKm: 10, local: 1599, rating: 4.7, image: img('1502877338535-766e1452684a') },
-    { name: 'Maruti Swift',         type: 'hatchback', label: 'Hatchback', seats: 4, bags: 2, perKm: 10, local: 1699, rating: 4.8, image: img('1617531653332-bd46c24f2068') },
-    { name: 'Maruti Swift Dzire',   type: 'sedan',     label: 'Sedan',     seats: 4, bags: 3, perKm: 12, local: 1999, rating: 4.9, image: img('1570733577524-3a047079e80d') },
-    { name: 'Honda Amaze',          type: 'sedan',     label: 'Sedan',     seats: 4, bags: 3, perKm: 12, local: 2099, rating: 4.8, image: img('1552519507-da3b142c6e3d') },
-    { name: 'Maruti Ertiga',        type: 'suv',       label: 'MUV',       seats: 6, bags: 3, perKm: 15, local: 2599, rating: 4.8, image: img('1519641471654-76ce0107ad1b') },
-    { name: 'Toyota Innova Crysta', type: 'suv',       label: 'SUV',       seats: 7, bags: 4, perKm: 18, local: 3299, rating: 4.9, image: img('1533473359331-0135ef1b58bf') },
-    { name: 'Mahindra Scorpio',     type: 'suv',       label: 'SUV',       seats: 7, bags: 3, perKm: 16, local: 2999, rating: 4.7, image: img('1549317661-bd32c8ce0db2') }
+    { name: 'Maruti WagonR',        type: 'hatchback', label: 'Hatchback', seats: 4, bags: 2, perKm: 10, local: 1599, rating: 4.7, image: CAR_IMG + 'White_WagonR_on_Scenic_Mountain_Road-1.png' },
+    { name: 'Maruti Swift',         type: 'hatchback', label: 'Hatchback', seats: 4, bags: 2, perKm: 10, local: 1699, rating: 4.8, image: CAR_IMG + 'White_Swift_by_the_Seaside-5.png' },
+    { name: 'Maruti Swift Dzire',   type: 'sedan',     label: 'Sedan',     seats: 4, bags: 3, perKm: 12, local: 1999, rating: 4.9, image: CAR_IMG + 'RentCab_Swift_Dzire_Highway_Drive-6.png' },
+    { name: 'Honda Amaze',          type: 'sedan',     label: 'Sedan',     seats: 4, bags: 3, perKm: 12, local: 2099, rating: 4.8, image: CAR_IMG + 'Honda_Amaze_on_a_Scenic_Country_Road-7.png' },
+    { name: 'Maruti Ertiga',        type: 'suv',       label: 'MUV',       seats: 6, bags: 3, perKm: 15, local: 2599, rating: 4.8, image: CAR_IMG + 'Ertiga_Road_Trip_Through_Mountain_Scenery-8.png' },
+    { name: 'Toyota Innova Crysta', type: 'suv',       label: 'SUV',       seats: 7, bags: 4, perKm: 18, local: 3299, rating: 4.9, image: CAR_IMG + 'RentCab_Innova_Crysta_Coastal_Drive.png' },
+    { name: 'Mahindra Scorpio',     type: 'suv',       label: 'SUV',       seats: 7, bags: 3, perKm: 16, local: 2999, rating: 4.7, image: CAR_IMG + 'Scorpio_SUV_at_Sunset_Mountains-9.png' }
   ];
 
   const $ = (sel, ctx = document) => ctx.querySelector(sel);
