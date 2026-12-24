@@ -1706,9 +1706,10 @@
     }
     function alertError(err) {
       const s = `${(err && err.code) || ''} ${(err && err.message) || ''}`;
-      if (/PGRST205|42P01|push_subscriptions/.test(s)) return 'Alerts are not set up in Supabase yet: run push-setup.sql first.';
-      if (/42501|row-level security/i.test(s)) return 'Not allowed: add your admin e-mail to push-setup.sql and run it again.';
-      return 'Could not turn on alerts. Check your connection and try again.';
+      if (/row-level security/i.test(s)) return 'Not allowed: add your admin e-mail to push-setup.sql and run it again.';
+      if (/PGRST205|42P01/.test(s)) return 'Alerts are not set up in Supabase yet: run push-setup.sql first.';
+      const why = String((err && (err.message || err.name)) || err || '').slice(0, 140);
+      return `Could not turn on alerts${why ? `: ${why}` : '. Check your connection and try again.'}`;
     }
     function setPushBusy(on) {
       pushBusy = on;
