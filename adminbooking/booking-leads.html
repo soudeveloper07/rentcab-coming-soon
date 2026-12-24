@@ -237,6 +237,22 @@
     .c-completed { --c: #2f6bff; } .c-cancelled { --c: #a3a5b3; }
 
     .banner { margin: 6px 0 4px; }
+
+    /* Install-app / turn-on-alerts card above the list */
+    .promo {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 6px 0 4px; padding: 12px 12px 12px 14px;
+      border-radius: 18px; color: #fff; box-shadow: var(--shadow);
+      background: radial-gradient(90% 140% at 100% 0%, rgba(212, 0, 0, .45), transparent 60%), var(--ink);
+    }
+    .promo > .pi { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: var(--p); font-size: 18px; }
+    .promo-txt { flex: 1 1 180px; min-width: 0; }
+    .promo-txt b { display: block; font: 700 15px/1.3 var(--fh); }
+    .promo-txt span { display: block; margin-top: 1px; font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, .72); }
+    .promo-txt span b { display: inline; font: inherit; font-weight: 700; color: #fff; }
+    .promo-act { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .promo .btn { height: 38px; padding: 0 16px; border-radius: 12px; box-shadow: none; }
+    .promo .x { width: 34px; height: 34px; background: rgba(255, 255, 255, .12); color: #fff; }
+    .promo .x:hover { background: rgba(255, 255, 255, .2); }
     .listhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 4px 2px 6px; font-size: 13px; color: var(--m); }
     .listhead b { color: var(--h); font-weight: 700; }
     .linkbtn { border: 0; padding: 6px 0; background: none; color: var(--p); font-weight: 700; cursor: pointer; }
@@ -467,6 +483,19 @@
     .mitem i { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: #f0f0f4; color: var(--h); }
     .mitem.danger { color: var(--p); }
     .mitem.danger i { background: var(--ps); color: var(--p); }
+    /* "Lead alerts" on/off switch row */
+    .mitem.two { height: auto; min-height: 56px; padding-block: 8px; }
+    .mtxt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+    .mtxt small { font-size: 12px; font-weight: 500; color: var(--m); }
+    .tgl { flex: none; position: relative; width: 44px; height: 26px; border-radius: 999px; background: #d6d6de; transition: background .2s; }
+    .tgl::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+      background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s var(--ease);
+    }
+    .mitem[aria-checked="true"] .tgl { background: var(--ok); }
+    .mitem[aria-checked="true"] .tgl::after { transform: translateX(18px); }
+    .mitem[aria-checked="true"] > i { background: var(--ok-bg); color: var(--ok); }
+    .mitem.wait { opacity: .6; pointer-events: none; }
 
     /* Lead options sheet + delete confirmation */
     .ls-head { display: flex; align-items: center; gap: 12px; }
@@ -666,6 +695,14 @@
       </div>
 
       <div class="wrap">
+        <div class="promo" id="promo" hidden>
+          <i class="pi fa-solid fa-mobile-screen-button" id="promoIc" aria-hidden="true"></i>
+          <div class="promo-txt"><b id="promoTitle"></b><span id="promoMsg"></span></div>
+          <div class="promo-act">
+            <button class="btn btn-primary" id="promoGo" type="button"></button>
+            <button class="x" id="promoX" type="button" aria-label="Dismiss" title="Dismiss"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </div>
         <p class="alert banner" id="loadErr" role="alert" hidden></p>
         <div class="listhead">
           <span id="count" aria-live="polite"></span>
@@ -740,6 +777,10 @@
       <span id="accUpdated"></span>
     </div>
     <div class="menu">
+      <button class="mitem two" id="pushBtn" type="button" role="switch" aria-checked="false">
+        <i class="fa-regular fa-bell"></i><span class="mtxt">Lead alerts<small id="pushSub">Checking…</small></span><span class="tgl" aria-hidden="true"></span>
+      </button>
+      <button class="mitem" id="installBtn" type="button" hidden><i class="fa-solid fa-mobile-screen-button"></i>Install app on this device</button>
       <button class="mitem refresh" id="accRefresh" type="button"><i class="fa-solid fa-rotate"></i>Refresh now</button>
       <a class="mitem" href="../" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-globe"></i>Open website</a>
       <button class="mitem danger" id="logoutBtn" type="button"><i class="fa-solid fa-right-from-bracket"></i>Log out</button>
@@ -789,6 +830,10 @@
     const STATUSES = ['new', 'contacted', 'confirmed', 'completed', 'cancelled'];
     const REFRESH_MS = 60 * 1000;   // auto-refresh every minute while the tab is open
     const TZ = 'Asia/Kolkata';
+    // Public half of the Web Push (VAPID) key pair. The private half lives only in the
+    // Supabase Edge Function secrets (VAPID_PRIVATE_KEY). If you change one, change both.
+    const VAPID_PUBLIC_KEY = 'BGPDnyoC2iaQ7ElIuJRKimlAdJmPXn_FtcgOGsvRBJCuLmYzTG1L_u9aA-u0DCw9O0CxjuSeKqvTYl_OyMTsNj4';
+    const APP_ICON = '../assets/images/icons/icon-192.png';
 
     const $ = (s) => document.querySelector(s);
     const $$ = (s) => [...document.querySelectorAll(s)];
@@ -812,6 +857,8 @@
     let freshIds = new Set();
     const openMsgs = new Set();
     const state = { q: '', status: '', source: '', when: '', sort: 'new' };
+    let startParams = location.search ? new URLSearchParams(location.search) : null;   // ?view=new from a notification / app shortcut
+    let focusLead = null;   // lead to scroll to after the next load
 
     /* ---------- Helpers ---------- */
     const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ });
@@ -893,6 +940,7 @@
       $('#app').hidden = true;
       $('#login').hidden = false;
       document.title = 'Booking Leads · RentCab Admin';
+      appBadge(0);
       if (matchMedia('(hover: hover)').matches) $('#lgUser').focus();   // no surprise keyboard on phones
     }
     function showApp(session) {
@@ -907,8 +955,14 @@
       $('#meIni').textContent = $('#accIni').textContent = initials(name).slice(0, 1);
       $('#accName').textContent = name;
       $('#accEmail').textContent = email;
+      if (startParams) {
+        applyView(startParams);
+        startParams = null;
+        history.replaceState(null, '', location.pathname);
+      }
       load();
       startTimer();
+      syncAlerts();
     }
 
     /* ---------- Login ---------- */
@@ -946,6 +1000,7 @@
 
     $('#logoutBtn').addEventListener('click', async () => {
       closeSheet();
+      await dropDevice(true);   // a logged-out phone should not keep getting lead alerts
       await sb.auth.signOut();
       showLogin();
     });
@@ -1001,6 +1056,7 @@
       rows = data;
       render();
       freshIds = new Set();
+      if (focusLead) revealLead();
       $('#greet').textContent = greeting();
       const t = timeNow();
       $('#updated').innerHTML = `<span><span class="hide-sm">Updated </span>${esc(t)}</span>`;
@@ -1050,6 +1106,7 @@
         : 'All caught up · no new leads waiting';
       setBadge('#tbNew', newCount);
       setBadge('#tbToday', todayCount);
+      appBadge(newCount);
 
       const by = {};
       base.forEach((r) => { const s = r.status || 'new'; by[s] = (by[s] || 0) + 1; });
@@ -1548,8 +1605,261 @@
       if (document.visibilityState === 'visible' && timer && !openSheetEl) load(true);
     });
 
+    /* ---------- Open a view from a notification / app shortcut ---------- */
+    function applyView(params) {
+      const view = params.get('view');
+      if (view && Object.hasOwn(PRESETS, view)) {
+        Object.assign(state, { q: '', source: '' }, PRESETS[view]);
+        $('#q').value = '';
+      }
+      focusLead = params.get('lead') || null;
+    }
+    function revealLead() {
+      const id = focusLead;
+      focusLead = null;
+      const el = document.querySelector(`#list [data-row="${CSS.escape(id)}"]`);
+      if (!el) return;
+      el.classList.remove('fresh');
+      void el.offsetWidth;   // restart the highlight animation
+      el.classList.add('fresh');
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    /* ---------- Install as an app + new-lead alerts (Web Push) ----------
+       The service worker (sw.js) receives the push from the Supabase Edge Function
+       "notify-new-lead" and shows the phone notification, even when the app is closed. */
+    const ALERTS_KEY = 'rc-alerts';   // remembered "alerts wanted on this device"
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    const store = {
+      get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+      set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private mode */ } }
+    };
+    let installEvt = null;    // Chrome's deferred "Install app" prompt
+    let pushOn = false;       // this device is subscribed and saved in Supabase
+    let pushChecked = false;  // syncAlerts() has run
+    let pushBusy = false;
+    let badgeN = -1;
+
+    const swReady = 'serviceWorker' in navigator
+      ? navigator.serviceWorker.register('sw.js').catch((err) => { console.warn('Service worker not registered:', err); return null; })
+      : Promise.resolve(null);
+    async function getReg() {
+      if (!(await swReady)) return null;
+      return Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 5000))]);
+    }
+
+    function appBadge(n) {   // number on the installed app icon
+      if (n === badgeN || !navigator.setAppBadge) return;
+      badgeN = n;
+      (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+    }
+    function keyBytes(b64) {
+      const s = (b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+      return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+    }
+    function sameKey(buf) {
+      const a = new Uint8Array(buf), b = keyBytes(VAPID_PUBLIC_KEY);
+      return a.length === b.length && a.every((v, i) => v === b[i]);
+    }
+    function deviceLabel() {
+      const ua = navigator.userAgent;
+      const os = isIOS ? 'iPhone/iPad' : /android/i.test(ua) ? 'Android' : /windows/i.test(ua) ? 'Windows' : /mac/i.test(ua) ? 'Mac' : 'Other';
+      return `${os} · ${isStandalone() ? 'app' : 'browser'}`;
+    }
+
+    // Subscribe this browser to push and save it in Supabase (table push_subscriptions).
+    async function subscribeDevice() {
+      const reg = await getReg();
+      if (!reg) throw new Error('Service worker is not available');
+      let sub = await reg.pushManager.getSubscription();
+      const key = sub && sub.options && sub.options.applicationServerKey;
+      if (key && !sameKey(key)) { await sub.unsubscribe(); sub = null; }   // the VAPID key was changed
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) });
+      const j = sub.toJSON();
+      const { error } = await sb.from('push_subscriptions')
+        .upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, device: deviceLabel() }, { onConflict: 'endpoint' });
+      if (error) throw error;
+      pushOn = true;
+    }
+    // Stop alerts on this device. withRow: also delete it from Supabase (needs to be logged in).
+    async function dropDevice(withRow) {
+      pushOn = false;
+      if (pushSupported) {
+        const reg = await getReg();
+        const sub = reg && await reg.pushManager.getSubscription().catch(() => null);
+        if (sub) {
+          if (withRow) { try { await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); } catch { /* offline */ } }
+          await sub.unsubscribe().catch(() => {});
+        }
+      }
+      updatePushUI();
+    }
+    // After login: keep this device's subscription fresh if alerts were turned on here before.
+    async function syncAlerts() {
+      if (pushSupported && Notification.permission === 'granted' && store.get(ALERTS_KEY)) {
+        try { await subscribeDevice(); } catch (err) { pushOn = false; console.warn('Lead alerts:', err); }
+      } else pushOn = false;
+      pushChecked = true;
+      updatePushUI();
+    }
+    function alertError(err) {
+      const s = `${(err && err.code) || ''} ${(err && err.message) || ''}`;
+      if (/PGRST205|42P01|push_subscriptions/.test(s)) return 'Alerts are not set up in Supabase yet: run push-setup.sql first.';
+      if (/42501|row-level security/i.test(s)) return 'Not allowed: add your admin e-mail to push-setup.sql and run it again.';
+      return 'Could not turn on alerts. Check your connection and try again.';
+    }
+    function setPushBusy(on) {
+      pushBusy = on;
+      $('#pushBtn').classList.toggle('wait', on);
+      $('#promoGo').disabled = on;
+    }
+
+    async function enableAlerts() {
+      if (pushBusy) return;
+      if (!pushSupported) {
+        toast(isIOS && !isStandalone()
+          ? 'On iPhone: tap Share → Add to Home Screen, then turn on alerts inside the app'
+          : 'This browser cannot show notifications', true);
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        toast('Notifications are blocked. Allow them for this site in the browser settings.', true);
+        return;
+      }
+      setPushBusy(true);
+      const perm = await Notification.requestPermission();   // must run straight from the tap
+      if (perm !== 'granted') {
+        setPushBusy(false);
+        updatePushUI();
+        toast('Notifications were not allowed', true);
+        return;
+      }
+      try {
+        await subscribeDevice();
+        store.set(ALERTS_KEY, '1');
+        const reg = await getReg();
+        if (reg) reg.showNotification('Lead alerts are on ✅', {
+          body: 'This device will get a notification for every new booking.', icon: APP_ICON, tag: 'rc-test'
+        }).catch(() => {});
+        toast('Lead alerts are on for this device');
+      } catch (err) {
+        console.warn('Lead alerts:', err);
+        toast(alertError(err), true);
+      }
+      setPushBusy(false);
+      updatePushUI();
+    }
+    async function disableAlerts() {
+      if (pushBusy) return;
+      setPushBusy(true);
+      store.set(ALERTS_KEY, null);
+      await dropDevice(true);
+      setPushBusy(false);
+      toast('Lead alerts are off for this device');
+    }
+
+    async function installApp() {
+      if (installEvt) {
+        const evt = installEvt;
+        installEvt = null;   // a prompt can be shown only once
+        evt.prompt();
+        await evt.userChoice.catch(() => null);
+        updateInstallUI();
+      } else if (isIOS && !isStandalone()) {
+        toast('Tap Share, then "Add to Home Screen"');
+      }
+    }
+    const canInstall = () => !isStandalone() && (!!installEvt || isIOS);
+
+    function updatePushUI() {
+      const perm = 'Notification' in window ? Notification.permission : 'default';
+      let text;
+      if (!pushSupported) text = isIOS && !isStandalone() ? 'Install the app first: Share → Add to Home Screen' : 'Not supported in this browser';
+      else if (perm === 'denied') text = 'Blocked · allow notifications in site settings';
+      else if (!pushChecked) text = 'Checking…';
+      else text = pushOn ? 'On · this device gets every new lead' : 'Off · tap to get new-lead alerts';
+      $('#pushBtn').setAttribute('aria-checked', String(pushOn));
+      $('#pushSub').textContent = text;
+      updatePromo();
+    }
+    function updateInstallUI() {
+      $('#installBtn').hidden = !canInstall();
+      updatePromo();
+    }
+
+    const PROMOS = {
+      install: {
+        icon: 'fa-solid fa-mobile-screen-button', go: '<i class="fa-solid fa-download"></i>Install',
+        title: 'Install RC Leads as an app',
+        msg: 'Open your leads in one tap from the home screen and get an alert for every new booking.'
+      },
+      ios: {
+        icon: 'fa-solid fa-mobile-screen-button', go: '',
+        title: 'Add RC Leads to your Home Screen',
+        msg: 'Tap <i class="fa-solid fa-arrow-up-from-bracket"></i> <b>Share</b>, then <b>Add to Home Screen</b>. New-lead alerts on iPhone work from the installed app.'
+      },
+      alerts: {
+        icon: 'fa-solid fa-bell', go: '<i class="fa-regular fa-bell"></i>Turn on',
+        title: 'Get an alert for every new lead',
+        msg: 'This device will ring the moment a booking comes in, even when the app is closed.'
+      }
+    };
+    function updatePromo() {
+      let kind = '';
+      if (canInstall() && !store.get('rc-hide-install')) kind = installEvt ? 'install' : 'ios';
+      else if (pushChecked && pushSupported && !pushOn && Notification.permission === 'default' && !store.get('rc-hide-alerts')) kind = 'alerts';
+      const el = $('#promo');
+      el.hidden = !kind;
+      if (!kind) return;
+      const p = PROMOS[kind];
+      el.dataset.kind = kind;
+      $('#promoIc').className = `pi ${p.icon}`;
+      $('#promoTitle').textContent = p.title;
+      $('#promoMsg').innerHTML = p.msg;   // fixed text above, no user data
+      $('#promoGo').hidden = !p.go;
+      $('#promoGo').innerHTML = p.go;
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();   // show our own Install button instead of Chrome's mini bar
+      installEvt = e;
+      updateInstallUI();
+    });
+    window.addEventListener('appinstalled', () => {
+      installEvt = null;
+      updateInstallUI();
+      toast('App installed · open RC Leads from your home screen');
+    });
+    $('#installBtn').addEventListener('click', () => { closeSheet(); installApp(); });
+    $('#pushBtn').addEventListener('click', () => (pushOn ? disableAlerts() : enableAlerts()));
+    $('#promoGo').addEventListener('click', () => ($('#promo').dataset.kind === 'alerts' ? enableAlerts() : installApp()));
+    $('#promoX').addEventListener('click', () => {
+      store.set($('#promo').dataset.kind === 'alerts' ? 'rc-hide-alerts' : 'rc-hide-install', '1');
+      updatePromo();
+    });
+
+    // Messages from the service worker: a notification was tapped / a new lead was pushed
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', (e) => {
+        const m = e.data || {};
+        if ($('#app').hidden) return;
+        if (m.type === 'open-leads') {
+          closeSheet(false);
+          applyView(new URL(m.url, location.href).searchParams);
+          if (knownIds) render();
+          load(true);
+        } else if (m.type === 'new-lead' && document.visibilityState === 'visible' && !openSheetEl) {
+          load(true);
+        }
+      });
+    }
+    updateInstallUI();
+    updatePushUI();
+
     /* ---------- Start ---------- */
-    sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') showLogin(); });
+    sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') { dropDevice(false); showLogin(); } });
     sb.auth.getSession().then(({ data }) => (data.session ? showApp(data.session) : showLogin()));
   })();
   </script>
