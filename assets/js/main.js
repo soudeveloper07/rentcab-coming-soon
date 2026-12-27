@@ -10,32 +10,17 @@
      shares the clean URL, 404.html sends them to the right page.
      Skipped for file:// and localhost so local preview / live reload keeps working. */
 
-/* ---------- Clean URLs: keep services.html visible ---------- */
+/* ---------- Clean URLs: hide .html extension ---------- */
 (function cleanUrl() {
-  const local = location.protocol === 'file:' ||
-    ['localhost', '127.0.0.1', ''].includes(location.hostname);
+    if (window.location.pathname.endsWith(".html")) {
+        const cleanPath = window.location.pathname.slice(0, -5);
 
-  // Keep services.html unchanged; clean all other HTML URLs
-  if (
-    local ||
-    /\/services\.html$/i.test(location.pathname) ||
-    !/\.html$/i.test(location.pathname) ||
-    /\/404\.html$/i.test(location.pathname)
-  ) return;
-
-  const clean = location.pathname
-    .replace(/(^|\/)index\.html$/i, '$1')
-    .replace(/\.html$/i, '');
-
-  try {
-    history.replaceState(
-      history.state,
-      '',
-      (clean || '/') + location.search + location.hash
-    );
-  } catch (e) {
-    // Keep the original .html URL
-  }
+        window.history.replaceState(
+            null,
+            "",
+            cleanPath + window.location.search + window.location.hash
+        );
+    }
 })();
 
   /* ---------- Business settings ---------- */
