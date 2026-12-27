@@ -4,35 +4,34 @@
 (function () {
   'use strict';
 
-  /* ---------- Clean URLs: hide ".html" in the address bar (no server config) ----------
+ /* ---------- Clean URLs: hide ".html" in the address bar (no server config) ----------
      about.html -> /about, index.html -> /. Links in the pages still point to the
      real .html files, so the site works on any static host. If a visitor reloads or
      shares the clean URL, 404.html sends them to the right page.
      Skipped for file:// and localhost so local preview / live reload keeps working. */
-
-/* ---------- Clean URLs: hide .html & index ---------- */
-(function cleanUrl() {
-    const currentPath = window.location.pathname;
-    let cleanPath = currentPath;
-
-    // Home page: remove /index.html or /index
-    if (/\/index(?:\.html)?\/?$/i.test(currentPath)) {
-        cleanPath = currentPath.replace(/index(?:\.html)?\/?$/i, "");
+  (function cleanUrl() {
+    const local =
+      location.protocol === "file:" ||
+      ["localhost", "127.0.0.1", ""].includes(location.hostname);
+    if (
+      local ||
+      !/\.html$/i.test(location.pathname) ||
+      /\/404\.html$/i.test(location.pathname)
+    )
+      return;
+    const clean = location.pathname
+      .replace(/(^|\/)index\.html$/i, "$1")
+      .replace(/\.html$/i, "");
+    try {
+      history.replaceState(
+        history.state,
+        "",
+        (clean || "/") + location.search + location.hash,
+      );
+    } catch (e) {
+      /* keep the .html URL */
     }
-    // Other pages: remove .html
-    else if (currentPath.endsWith(".html")) {
-        cleanPath = currentPath.slice(0, -5);
-    }
-
-    // Update URL without reloading
-    if (cleanPath !== currentPath) {
-        window.history.replaceState(
-            window.history.state,
-            "",
-            cleanPath + window.location.search + window.location.hash
-        );
-    }
-})();
+  })();
 
   /* ---------- Business settings ---------- */
   // const WHATSAPP_NUMBER = '918116427064'; 
