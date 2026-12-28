@@ -147,6 +147,7 @@
       border: 2px solid rgba(255, 255, 255, .2); background: linear-gradient(135deg, #ff3b3b, #a80000);
       color: #fff; font: 700 15px var(--fh);
     }
+    .blog-link { display: none; width: auto; padding: 0 16px; gap: 8px; border-radius: 999px; font-weight: 700; text-decoration: none; }   /* phones: tab bar */
     .busy .refresh i { animation: spin .8s linear infinite; }
 
     .hero-main { display: flex; flex-direction: column; gap: 18px; margin-top: 6px; }
@@ -418,7 +419,7 @@
 
     /* ---------- Bottom tab bar (phones) ---------- */
     .tabbar {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr);
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr);
       padding: 6px 8px calc(6px + var(--sab)); background: rgba(255, 255, 255, .94);
       -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px);
       border-top: 1px solid var(--bd); box-shadow: 0 -8px 24px rgba(17, 17, 20, .05);
@@ -427,7 +428,7 @@
     body:has(#q:focus) .tabbar { transform: translateY(110%); }   /* make room for the keyboard */
     .tab {
       display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 0; border: 0; background: none;
-      color: var(--m); font-size: 11px; font-weight: 700; cursor: pointer;
+      color: var(--m); font-size: 11px; font-weight: 700; text-decoration: none; cursor: pointer;
     }
     .tab .ic { position: relative; width: 58px; height: 32px; display: grid; place-items: center; border-radius: 999px; font-size: 18px; transition: background .2s; }
     .tab .bdg { top: -3px; right: 6px; border-color: #fff; }
@@ -564,6 +565,7 @@
       .hero-bar { height: 64px; gap: 12px; }
       .hero-bar .logo { height: 48px; margin-left: -15px; }
       .me { display: block; }
+      .blog-link { display: inline-flex; align-items: center; }
       .hero-main { gap: 22px; margin-top: 14px; }
       .hello h1 { font-size: 34px; }
       .hello p { font-size: 14px; }
@@ -650,6 +652,7 @@
           <img class="logo" src="../assets/images/logo-white.png" alt="RentCab.online">
           <span class="live" id="updated">Connecting…</span>
           <button class="gbtn refresh" id="refreshBtn" type="button" aria-label="Refresh" title="Refresh"><i class="fa-solid fa-rotate"></i></button>
+          <a class="gbtn blog-link" href="blog-panel.html" title="Write and manage blog posts"><i class="fa-solid fa-pen-nib"></i>Blog</a>
           <button class="me" id="meBtn" type="button" aria-label="Account" aria-haspopup="dialog" title="Account"><span id="meIni">A</span></button>
         </div>
         <div class="hero-main">
@@ -722,6 +725,7 @@
       <button class="tab active" type="button" data-tab="all"><span class="ic"><i class="fa-solid fa-inbox"></i></span>Leads</button>
       <button class="tab" type="button" data-tab="new"><span class="ic"><i class="fa-regular fa-bell"></i><b class="bdg" id="tbNew" hidden>0</b></span>New</button>
       <button class="tab" type="button" data-tab="today"><span class="ic"><i class="fa-regular fa-calendar"></i><b class="bdg" id="tbToday" hidden>0</b></span>Today</button>
+      <a class="tab" href="blog-panel.html"><span class="ic"><i class="fa-solid fa-pen-nib"></i></span>Blog</a>
       <button class="tab" type="button" data-tab="account" aria-haspopup="dialog"><span class="ic"><i class="fa-regular fa-circle-user"></i></span>Account</button>
     </nav>
   </div>
@@ -944,6 +948,7 @@
       if (matchMedia('(hover: hover)').matches) $('#lgUser').focus();   // no surprise keyboard on phones
     }
     function showApp(session) {
+      if (startParams && startParams.get('next') === 'blog') { location.replace('blog-panel.html'); return; }   // came from the blog panel to log in
       $('#login').hidden = true;
       $('#app').hidden = false;
       window.scrollTo(0, 0);
@@ -1381,7 +1386,7 @@
     $('#accRefresh').addEventListener('click', () => { closeSheet(); load(); });
 
     $('.tabbar').addEventListener('click', (e) => {
-      const t = e.target.closest('.tab');
+      const t = e.target.closest('.tab[data-tab]');
       if (!t) return;
       if (t.dataset.tab === 'account') { openSheet($('#accSheet'), t); return; }
       const again = t.classList.contains('active');

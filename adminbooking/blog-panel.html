@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Private admin page: keep it out of search engines. Do NOT list it in robots.txt or sitemap.xml. -->
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+  <meta name="googlebot" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#121216">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <title>Blog · RentCab Admin</title>
+  <link rel="icon" type="image/png" href="../assets/images/logo.png">
+  <link rel="apple-touch-icon" href="../assets/images/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    :root {
+      --p: #d40000; --pd: #a80000; --ps: rgba(212, 0, 0, .08);
+      --bg: #f3f3f6; --sf: #fff; --bd: #e8e8ee; --soft: #f8f8fa;
+      --h: #111114; --t: #575966; --m: #747686; --ink: #121216;
+      --ok: #137a3e; --ok-bg: #e7f6ee; --warn: #a15c00; --warn-bg: #fff4e0;
+      --shadow: 0 1px 2px rgba(17, 17, 20, .04), 0 6px 18px rgba(17, 17, 20, .05);
+      --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --fh: "Outfit", "Plus Jakarta Sans", sans-serif;
+      --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    * { -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; font: 14px/1.5 var(--font); background: var(--bg); color: var(--t); -webkit-font-smoothing: antialiased; }
+    input, select, textarea, button { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--p); outline-offset: 2px; }
+    .spin { animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+
+    .input {
+      width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--bd); border-radius: 14px; background: var(--sf); color: var(--h);
+      font-size: 16px; outline: none; transition: border-color .2s, box-shadow .2s;   /* 16px stops iOS zooming on focus */
+    }
+    textarea.input { height: auto; min-height: 92px; padding: 12px 14px; line-height: 1.5; resize: vertical; }
+    .input::placeholder { color: var(--m); }
+    .input:focus { border-color: var(--p); box-shadow: 0 0 0 4px var(--ps); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 18px; border: 1px solid var(--bd);
+      border-radius: 14px; background: var(--sf); color: var(--h); font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer;
+      transition: border-color .2s, background .2s, transform .12s;
+    }
+    .btn:hover { border-color: var(--h); }
+    .btn:active { transform: scale(.98); }
+    .btn:disabled { opacity: .6; cursor: wait; }
+    .btn-primary { background: var(--p); border-color: var(--p); color: #fff; }
+    .btn-primary:hover { background: var(--pd); border-color: var(--pd); }
+    .btn-text { height: 40px; padding: 0 8px; border: 0; background: none; color: var(--p); }
+
+    /* ---------- Header ---------- */
+    .hero {
+      color: #fff; padding: calc(6px + var(--sat)) 0 0;
+      background: radial-gradient(80% 160% at 100% 0%, rgba(212, 0, 0, .42), transparent 60%), linear-gradient(165deg, #1e1e24 0%, var(--ink) 70%);
+    }
+    .bar { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+    .bar .round {
+      flex: none; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .14);
+      background: rgba(255, 255, 255, .08); color: #fff; text-decoration: none; cursor: pointer;
+    }
+    .bar .round:hover { background: rgba(255, 255, 255, .18); }
+    .bar h1 { flex: 1; min-width: 0; margin: 0; font: 700 22px/1.2 var(--fh); color: #fff; }
+
+    /* ---------- List ---------- */
+    .tools { display: flex; flex-wrap: wrap; gap: 10px; padding: 18px 0 14px; }
+    .search { position: relative; flex: 1 1 240px; }
+    .search i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--m); pointer-events: none; }
+    .search .input { padding-left: 44px; }
+    .seg { display: flex; padding: 4px; border-radius: 14px; background: #e6e6ec; }
+    .seg button { height: 40px; padding: 0 14px; border: 0; border-radius: 11px; background: none; color: var(--t); font-weight: 700; cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--sf); color: var(--h); box-shadow: var(--shadow); }
+    .alert { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: var(--ps); color: var(--p); font-weight: 600; }
+    .posts { display: grid; gap: 10px; padding-bottom: calc(40px + var(--sab)); }
+    .post { position: relative; display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--bd); border-radius: 18px; background: var(--sf); box-shadow: var(--shadow); }
+    .post:hover { border-color: #cfcfd8; }
+    .post img, .post .noimg { flex: none; width: 92px; height: 72px; border-radius: 12px; object-fit: cover; background: #ececf1; }
+    .post .noimg { display: grid; place-items: center; color: var(--m); font-size: 20px; }
+    .post .txt { flex: 1; min-width: 0; }
+    .post .open {
+      display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      width: 100%; padding: 0; border: 0; background: none; text-align: left; font: 700 16px/1.3 var(--fh); color: var(--h); cursor: pointer;
+    }
+    .post .open::after { content: ""; position: absolute; inset: 0; border-radius: 18px; }   /* the whole row opens the post */
+    .post .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: 12.5px; color: var(--m); }
+    .pill { padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--warn-bg); color: var(--warn); }
+    .pill.live { background: var(--ok-bg); color: var(--ok); }
+    .post .view { position: relative; z-index: 1; flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--t); }
+    .post .view:hover { background: var(--soft); color: var(--p); }
+    .empty { padding: 56px 20px; text-align: center; border: 1px dashed #d5d5de; border-radius: 20px; background: var(--sf); }
+    .empty h2 { margin: 0 0 4px; font: 700 19px var(--fh); color: var(--h); }
+    .empty p { margin: 0 0 18px; }
+
+    /* ---------- Editor ---------- */
+    .edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 18px 0 110px; }
+    .panel { padding: 16px; border: 1px solid var(--bd); border-radius: 20px; background: var(--sf); box-shadow: var(--shadow); }
+    .field { display: block; }
+    .field + .field { margin-top: 16px; }
+    .lab { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 7px; font-size: 13px; font-weight: 700; color: var(--h); }
+    .lab small { font-weight: 500; font-size: 12px; color: var(--m); }
+    #fTitle { height: 56px; font: 700 20px var(--fh); }
+    .rt { border: 1px solid var(--bd); border-radius: 14px; }
+    .rt:focus-within { border-color: var(--p); box-shadow: 0 0 0 4px var(--ps); }
+    .rt-bar {
+      position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 2px; padding: 6px; border-bottom: 1px solid var(--bd);
+      border-radius: 14px 14px 0 0; background: var(--soft);
+    }
+    .rt-bar button { min-width: 40px; height: 40px; padding: 0 9px; border: 0; border-radius: 10px; background: none; color: var(--h); font-weight: 700; cursor: pointer; }
+    .rt-bar button:hover { background: #e9e9ef; }
+    .rt-bar button[aria-pressed="true"] { background: var(--h); color: #fff; }
+    #fBody { min-height: 380px; padding: 16px; outline: none; font-size: 16px; line-height: 1.8; color: #3d3f4a; overflow-wrap: anywhere; }
+    #fBody:empty::before, #fBody.blank::before { content: attr(data-placeholder); float: left; height: 0; color: var(--m); pointer-events: none; }
+    #fBody > :first-child { margin-top: 0; }
+    #fBody h2, #fBody h3 { margin: 1.6rem 0 .7rem; font-family: var(--fh); line-height: 1.3; color: var(--h); }
+    #fBody h2 { font-size: 24px; } #fBody h3 { font-size: 20px; }
+    #fBody p { margin: 0 0 1rem; }
+    #fBody a { color: var(--p); }
+    #fBody img { display: block; max-width: 100%; height: auto; margin: 1rem auto; border-radius: 14px; }
+    #fBody blockquote { margin: 1rem 0; padding: 14px 18px; border-left: 4px solid var(--p); border-radius: 0 14px 14px 0; background: var(--ps); color: var(--h); font-weight: 600; }
+
+    .cover {
+      position: relative; display: grid; place-items: center; align-content: center; gap: 4px; width: 100%; aspect-ratio: 16 / 10; padding: 12px; overflow: hidden;
+      border: 2px dashed #d2d2dc; border-radius: 16px; background: var(--soft); color: var(--t); text-align: center; cursor: pointer;
+    }
+    .cover:hover { border-color: var(--p); }
+    .cover i { font-size: 24px; color: var(--p); }
+    .cover b { color: var(--h); }
+    .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .cover.has { border-style: solid; border-color: var(--bd); }
+    .link { margin: 0; font-size: 13px; word-break: break-all; }
+    .link a { color: var(--p); font-weight: 600; }
+    .share-state { margin: 6px 0 10px; font-size: 12.5px; font-weight: 600; color: var(--warn); }
+    .share-state.ok { color: var(--ok); }
+    .share-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .foot {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 10px 0 calc(10px + var(--sab)); border-top: 1px solid var(--bd);
+      background: rgba(255, 255, 255, .96); box-shadow: 0 -8px 24px rgba(17, 17, 20, .06);
+    }
+    .foot .wrap { display: flex; align-items: center; gap: 10px; }
+    .foot .state { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; }
+
+    dialog { width: min(380px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: 22px; color: var(--t); box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
+    dialog::backdrop { background: rgba(10, 10, 14, .5); }
+    dialog h2 { margin: 0 0 6px; font: 700 20px/1.25 var(--fh); color: var(--h); }
+    dialog p { margin: 0 0 20px; overflow-wrap: anywhere; }
+    dialog .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(90px + var(--sab)); z-index: 70; max-width: calc(100vw - 32px); width: max-content; padding: 12px 16px;
+      border-radius: 14px; background: var(--h); color: #fff; font-weight: 600; opacity: 0; transform: translate(-50%, 16px);
+      transition: opacity .2s, transform .3s; pointer-events: none;
+    }
+    .toast.err { background: #8f0000; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 479px) {
+      .foot .state { display: none; }
+      .foot .btn { flex: 1; padding: 0 10px; }
+      .seg { flex: 1; } .seg button { flex: 1; padding: 0 6px; }
+    }
+    @media (min-width: 960px) {
+      .wrap { padding: 0 24px; }
+      .edit { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 20px; }
+      .panel { padding: 22px; }
+      .post .open { font-size: 17px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+
+  <!-- ===================== All posts ===================== -->
+  <div id="listView" hidden>
+    <header class="hero"><div class="wrap bar">
+      <a class="round" href="booking-leads.html" aria-label="Back to booking leads" title="Booking leads"><i class="fa-solid fa-arrow-left"></i></a>
+      <h1>Blog posts</h1>
+      <button class="btn btn-primary" id="newBtn" type="button"><i class="fa-solid fa-plus"></i>New post</button>
+    </div></header>
+    <main class="wrap">
+      <div class="tools">
+        <label class="search"><i class="fa-solid fa-magnifying-glass"></i><input class="input" id="q" type="search" placeholder="Search posts…" aria-label="Search posts"></label>
+        <div class="seg" id="seg" role="group" aria-label="Show">
+          <button type="button" data-show="" aria-pressed="true">All</button>
+          <button type="button" data-show="published" aria-pressed="false">Published</button>
+          <button type="button" data-show="draft" aria-pressed="false">Drafts</button>
+        </div>
+      </div>
+      <p class="alert" id="loadErr" role="alert" hidden></p>
+      <div class="posts" id="posts"></div>
+    </main>
+  </div>
+
+  <!-- ===================== Editor ===================== -->
+  <div id="editView" hidden>
+    <header class="hero"><div class="wrap bar">
+      <button class="round" id="backBtn" type="button" aria-label="Back to all posts" title="All posts"><i class="fa-solid fa-arrow-left"></i></button>
+      <h1 id="editHead">New post</h1>
+      <span class="pill" id="editPill">Draft</span>
+    </div></header>
+    <main class="wrap">
+      <form class="edit" id="form" novalidate autocomplete="off">
+        <section class="panel">
+          <label class="field"><span class="lab">Title</span>
+            <input class="input" id="fTitle" type="text" maxlength="200" placeholder="e.g. Kolkata to Mandarmani by Cab"></label>
+          <div class="field">
+            <span class="lab" id="bodyLab">Article</span>
+            <div class="rt">
+              <div class="rt-bar" id="bar" role="toolbar" aria-label="Formatting">
+                <button type="button" data-cmd="formatBlock" data-val="h2" title="Big heading">H1</button>
+                <button type="button" data-cmd="formatBlock" data-val="h3" title="Small heading">H2</button>
+                <button type="button" data-cmd="formatBlock" data-val="p" title="Normal text" aria-label="Normal text"><i class="fa-solid fa-paragraph"></i></button>
+                <button type="button" data-cmd="bold" title="Bold" aria-label="Bold"><i class="fa-solid fa-bold"></i></button>
+                <button type="button" data-cmd="italic" title="Italic" aria-label="Italic"><i class="fa-solid fa-italic"></i></button>
+                <button type="button" data-cmd="insertUnorderedList" title="Bullet list" aria-label="Bullet list"><i class="fa-solid fa-list-ul"></i></button>
+                <button type="button" data-cmd="insertOrderedList" title="Numbered list" aria-label="Numbered list"><i class="fa-solid fa-list-ol"></i></button>
+                <button type="button" data-cmd="formatBlock" data-val="blockquote" title="Quote" aria-label="Quote"><i class="fa-solid fa-quote-left"></i></button>
+                <button type="button" data-act="link" title="Add link" aria-label="Add link"><i class="fa-solid fa-link"></i></button>
+                <button type="button" data-act="image" title="Add photo" aria-label="Add photo"><i class="fa-regular fa-image"></i></button>
+                <button type="button" data-cmd="undo" title="Undo" aria-label="Undo"><i class="fa-solid fa-rotate-left"></i></button>
+              </div>
+              <div id="fBody" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="bodyLab" data-placeholder="Write your article here…"></div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="panel">
+          <div class="field">
+            <span class="lab">Cover photo <small>Shown on the blog card</small></span>
+            <button class="cover" id="coverBtn" type="button"></button>
+            <button class="btn btn-text" id="coverDel" type="button" hidden><i class="fa-regular fa-trash-can"></i>Remove photo</button>
+          </div>
+          <label class="field"><span class="lab">Category</span>
+            <input class="input" id="fCat" type="text" list="cats" maxlength="40" placeholder="Travel Guide"></label>
+          <label class="field"><span class="lab">Short description <small id="exCount">0/200</small></span>
+            <textarea class="input" id="fExcerpt" maxlength="200" placeholder="One or two lines for the card and Google. Left empty, the start of the article is used."></textarea></label>
+          <label class="field"><span class="lab">Tags <small>Separate with commas</small></span>
+            <input class="input" id="fTags" type="text" placeholder="Digha, Beach, Family Trip"></label>
+          <div class="field" id="linkBox" hidden><span class="lab">Link on the website</span><p class="link"><a id="liveLink" target="_blank" rel="noopener"></a></p>
+            <p class="share-state" id="shareState" role="status"></p>
+            <div class="share-row"><button class="btn" id="copyBtn" type="button"><i class="fa-regular fa-copy"></i>Copy link</button>
+            <a class="btn" id="waBtn" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i>WhatsApp</a></div></div>
+          <div class="field" id="delBox" hidden><button class="btn btn-text" id="delBtn" type="button"><i class="fa-regular fa-trash-can"></i>Delete this post</button></div>
+        </aside>
+      </form>
+    </main>
+    <div class="foot"><div class="wrap">
+      <span class="state" id="saveState" aria-live="polite"></span>
+      <button class="btn" id="draftBtn" type="button">Save draft</button>
+      <button class="btn btn-primary" id="pubBtn" type="button">Publish</button>
+    </div></div>
+  </div>
+
+  <datalist id="cats"></datalist>
+  <input type="file" id="file" accept="image/*" hidden>
+  <dialog id="ask" aria-labelledby="askTitle">
+    <form method="dialog">
+      <h2 id="askTitle"></h2><p id="askText"></p>
+      <div class="row"><button class="btn" value="">Cancel</button><button class="btn btn-primary" id="askYes" value="yes"></button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../assets/js/blog.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    /* ---------- Settings ---------- */
+    const SUPABASE_URL = 'https://wjimwgfapjqobzamaxxk.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_GNUAc68UgGSO2sMgiwHkiw_bKXAgiia';   // public key, same as the website
+    const BUCKET = 'blog-images';
+    const CATEGORIES = ['Travel Guide', 'Road Trips', 'Kolkata', 'Tips'];
+    const MAX_SIDE = 1600;   // photos are made smaller before upload, so pages stay fast
+
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => [...document.querySelectorAll(s)];
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmt = (v) => new Date(v).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' });
+    const pageUrl = (slug) => new URL(`../post/${encodeURIComponent(slug)}`, location.href).href;
+
+    let toastTimer;
+    function toast(msg, isError = false) {
+      const el = $('#toast');
+      el.textContent = msg;
+      el.classList.toggle('err', isError);
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), isError ? 6000 : 3000);
+    }
+    function ask(title, text, yes) {
+      const d = $('#ask');
+      $('#askTitle').textContent = title;
+      $('#askText').textContent = text;
+      $('#askYes').textContent = yes;
+      d.returnValue = '';
+      d.showModal();
+      return new Promise((done) => d.addEventListener('close', () => done(d.returnValue === 'yes'), { once: true }));
+    }
+    function why(err) {
+      const s = `${err?.code || ''} ${err?.message || ''}`;
+      if (/PGRST205|42P01|bucket not found/i.test(s)) return 'The blog is not set up in Supabase yet: run blog-setup.sql first.';
+      if (/42501|row-level security/i.test(s)) return 'Not allowed: add your admin e-mail to blog-setup.sql and run it again.';
+      if (/fetch|network/i.test(s)) return 'No connection. Check your internet and try again.';
+      return err?.message || 'Something went wrong. Please try again.';
+    }
+
+    if (!window.supabase || !window.RCBlog) {
+      $('#listView').hidden = false;
+      $('#newBtn').disabled = true;
+      $('#loadErr').hidden = false;
+      $('#loadErr').textContent = window.supabase ? 'assets/js/blog.js is missing on the website. Upload it and reload.' : 'Could not load Supabase. Check your internet connection and reload.';
+      return;
+    }
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let posts = [];
+    let show = '';
+    let post = null;       // post in the editor ({} = new)
+    let cover = '';
+    let dirty = false;
+    let busy = false;
+
+    /* ---------- List ---------- */
+    async function load() {
+      if (!posts.length) $('#posts').innerHTML = '<div class="empty"><p style="margin:0"><i class="fa-solid fa-circle-notch spin"></i> Loading posts…</p></div>';
+      const { data, error } = await sb.from('blog_posts')
+        .select('id,slug,title,category,cover_url,status,published_at,updated_at').order('updated_at', { ascending: false });
+      $('#loadErr').hidden = !error;
+      if (error) { $('#loadErr').textContent = why(error); if (!posts.length) $('#posts').innerHTML = ''; return; }
+      posts = data;
+      renderList();
+    }
+    function renderList() {
+      const q = $('#q').value.trim().toLowerCase();
+      const list = posts.filter((p) => (!show || p.status === show) && (!q || `${p.title} ${p.category}`.toLowerCase().includes(q)));
+      $('#cats').innerHTML = [...new Set([...CATEGORIES, ...posts.map((p) => p.category)])].map((c) => `<option value="${esc(c)}"></option>`).join('');
+      $('#posts').innerHTML = list.map((p) => {
+        const live = p.status === 'published';
+        return `<article class="post">
+          ${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="" loading="lazy">` : '<span class="noimg"><i class="fa-regular fa-image"></i></span>'}
+          <div class="txt">
+            <button class="open" type="button" data-id="${p.id}">${esc(p.title)}</button>
+            <div class="meta"><span class="pill${live ? ' live' : ''}">${live ? 'Published' : 'Draft'}</span><span>${esc(p.category)}</span><span>${live ? esc(fmt(p.published_at)) : `Edited ${esc(fmt(p.updated_at))}`}</span></div>
+          </div>
+          ${live ? `<a class="view" href="${esc(pageUrl(p.slug))}" target="_blank" rel="noopener" title="View on website" aria-label="View on website: ${esc(p.title)}"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : ''}
+        </article>`;
+      }).join('') || (posts.length
+        ? '<div class="empty"><h2>No matching posts</h2><p style="margin:0">Try another search.</p></div>'
+        : '<div class="empty"><h2>No posts yet</h2><p>Write your first article. It shows on the website as soon as you publish it.</p><button class="btn btn-primary" type="button" data-new><i class="fa-solid fa-plus"></i>New post</button></div>');
+    }
+    $('#q').addEventListener('input', renderList);
+    $('#seg').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      show = b.dataset.show;
+      $$('#seg button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+      renderList();
+    });
+    $('#newBtn').addEventListener('click', () => openEditor({}));
+    $('#posts').addEventListener('click', async (e) => {
+      if (e.target.closest('[data-new]')) { openEditor({}); return; }
+      const b = e.target.closest('[data-id]');
+      if (!b || busy) return;
+      busy = true;
+      const { data, error } = await sb.from('blog_posts').select('*').eq('id', b.dataset.id).single();
+      busy = false;
+      if (error) { toast(why(error), true); return; }
+      openEditor(data);
+    });
+
+    /* ---------- Editor open / close ---------- */
+    const body = $('#fBody');
+    function openEditor(row) {
+      post = row;
+      cover = row.cover_url || '';
+      $('#fTitle').value = row.title || '';
+      $('#fCat').value = row.category || '';
+      $('#fExcerpt').value = row.excerpt || '';
+      $('#fTags').value = (row.tags || []).join(', ');
+      body.innerHTML = RCBlog.clean(row.content).innerHTML;
+      setDirty(false);
+      refresh();
+      $('#listView').hidden = true;
+      $('#editView').hidden = false;
+      window.scrollTo(0, 0);
+      if (!history.state?.editor) history.pushState({ editor: 1 }, '');   // the phone's back button returns to the list
+      if (!row.id) $('#fTitle').focus();
+      if (row.status === 'published') checkShare(row);
+    }
+    function refresh() {
+      const live = post.status === 'published';
+      $('#editHead').textContent = post.id ? 'Edit post' : 'New post';
+      $('#editPill').textContent = live ? 'Published' : 'Draft';
+      $('#editPill').classList.toggle('live', live);
+      $('#draftBtn').textContent = live ? 'Unpublish' : 'Save draft';
+      $('#pubBtn').textContent = live ? 'Update' : 'Publish';
+      $('#delBox').hidden = !post.id;
+      $('#linkBox').hidden = !live;
+      if (live) {
+        const url = pageUrl(post.slug);
+        $('#liveLink').href = $('#liveLink').textContent = url;
+        $('#waBtn').href = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${url}`)}`;
+      }
+      $('#coverBtn').innerHTML = cover ? `<img src="${esc(cover)}" alt="Cover photo, tap to change">` : '<i class="fa-regular fa-image"></i><b>Choose a photo</b><span>From your phone or computer</span>';
+      $('#coverBtn').classList.toggle('has', !!cover);
+      $('#coverDel').hidden = !cover;
+      count();
+    }
+    function count() {
+      $('#exCount').textContent = `${$('#fExcerpt').value.length}/200`;
+      body.classList.toggle('blank', !body.textContent.trim() && !body.querySelector('img,li,h2,h3,blockquote'));
+    }
+    function setDirty(on) { dirty = on; $('#saveState').textContent = on ? 'Unsaved changes' : post?.id ? 'All changes saved' : ''; }
+    function closeEditor() {
+      post = null; dirty = false;
+      $('#editView').hidden = true;
+      $('#listView').hidden = false;
+      window.scrollTo(0, 0);
+      load();
+    }
+    $('#backBtn').addEventListener('click', () => history.back());
+    window.addEventListener('popstate', async () => {
+      if (!post) return;
+      if (dirty || busy) {
+        history.pushState({ editor: 1 }, '');   // stay here until answered
+        if (busy || $('#ask').open || !(await ask('Leave without saving?', 'Your latest changes to this post will be lost.', 'Leave'))) return;
+        dirty = false;
+        history.back();
+        return;
+      }
+      closeEditor();
+    });
+    window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+    $('#form').addEventListener('input', () => { setDirty(true); count(); });
+    $('#form').addEventListener('submit', (e) => e.preventDefault());
+
+    /* ---------- Text formatting ---------- */
+    document.execCommand('defaultParagraphSeparator', false, 'p');
+    let range = null;   // cursor position, kept while a dialog or the photo picker is open
+    const inBody = () => { const s = getSelection(); return s.rangeCount && body.contains(s.anchorNode); };
+    function restore() {
+      body.focus();
+      const s = getSelection();
+      if (range && body.contains(range.startContainer)) { s.removeAllRanges(); s.addRange(range); }
+      else if (!inBody()) { s.selectAllChildren(body); s.collapseToEnd(); }
+    }
+    document.addEventListener('selectionchange', () => {
+      if (!inBody()) return;
+      range = getSelection().getRangeAt(0).cloneRange();
+      const block = document.queryCommandValue('formatBlock').toLowerCase();
+      $$('#bar [data-cmd]').forEach((b) => {
+        if (b.dataset.cmd === 'undo') return;
+        b.setAttribute('aria-pressed', b.dataset.val ? block === b.dataset.val : document.queryCommandState(b.dataset.cmd));
+      });
+    });
+    $('#bar').addEventListener('mousedown', (e) => e.preventDefault());   // keep the text selected
+    $('#bar').addEventListener('click', async (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.act === 'image') { pick('body'); return; }
+      restore();
+      if (b.dataset.act === 'link') {
+        const url = (prompt('Paste the link (web address):', 'https://') || '').trim();
+        if (!url || url === 'https://') return;
+        const href = /^(https?:|tel:|mailto:)/i.test(url) ? url : `https://${url}`;
+        restore();
+        if (getSelection().isCollapsed) document.execCommand('insertHTML', false, `<a href="${esc(href)}">${esc(url)}</a>&nbsp;`);
+        else document.execCommand('createLink', false, href);
+        return;
+      }
+      // tapping an active heading / quote again turns it back into normal text
+      const val = b.dataset.val && b.getAttribute('aria-pressed') === 'true' ? 'p' : b.dataset.val;
+      document.execCommand(b.dataset.cmd, false, val);
+    });
+    body.addEventListener('paste', (e) => {
+      const html = e.clipboardData.getData('text/html');
+      if (!html) {
+        if ([...e.clipboardData.files].some((f) => f.type.startsWith('image/'))) { e.preventDefault(); addToBody(e.clipboardData.files[0]); }
+        return;   // plain text: the browser does it
+      }
+      e.preventDefault();
+      const box = RCBlog.clean(html);
+      const only = box.children.length === 1 && box.firstElementChild.tagName === 'P' ? box.firstElementChild : box;   // a few words: stay in the same line
+      document.execCommand('insertHTML', false, only.innerHTML);
+    });
+    body.addEventListener('drop', (e) => {
+      const f = e.dataTransfer.files[0];
+      if (f) { e.preventDefault(); addToBody(f); }
+    });
+
+    /* ---------- Photos ---------- */
+    let pickFor = '';
+    function pick(target) { pickFor = target; $('#file').value = ''; $('#file').click(); }
+    $('#coverBtn').addEventListener('click', () => pick('cover'));
+    $('#coverDel').addEventListener('click', () => { cover = ''; setDirty(true); refresh(); });
+    $('#file').addEventListener('change', async () => {
+      const f = $('#file').files[0];
+      if (!f) return;
+      if (pickFor === 'body') { addToBody(f); return; }
+      const url = await upload(f, true);
+      if (url) { cover = url; setDirty(true); refresh(); }
+    });
+    async function addToBody(f) {
+      const url = await upload(f);
+      if (!url) return;
+      restore();
+      document.execCommand('insertHTML', false, `<img src="${esc(url)}" alt="${esc($('#fTitle').value.trim())}"><p><br></p>`);
+    }
+    async function shrink(file, share) {   // share: 1200x630 crop, light enough for WhatsApp
+      let img;
+      try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+      catch { throw new Error('This photo type cannot be used. Please choose a JPG or PNG photo.'); }
+      const k = share ? Math.max(1200 / img.width, 630 / img.height) : Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      const w = Math.round(img.width * k), h = Math.round(img.height * k);
+      c.width = share ? 1200 : w;
+      c.height = share ? 630 : h;
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, (c.width - w) / 2, (c.height - h) / 2, w, h);
+      const jpeg = (q) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('Could not read this photo.'))), 'image/jpeg', q));
+      let out = await jpeg(.84);
+      for (let q = .74; share && out.size > 280000 && q > .3; q -= .12) out = await jpeg(q);
+      return out;
+    }
+    async function upload(file, withShare) {
+      if (busy) return '';
+      setBusy(true, 'Uploading photo…');
+      try {
+        const path = `${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID()}.jpg`;
+        const send = async (to, share) => {
+          const { error } = await sb.storage.from(BUCKET).upload(to, await shrink(file, share), { contentType: 'image/jpeg', cacheControl: '31536000' });
+          if (error) throw error;
+        };
+        if (withShare) await send(path.replace('.jpg', '-share.jpg'), true);
+        await send(path);
+        return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      } catch (err) {
+        toast(why(err), true);
+        return '';
+      } finally { setBusy(false); }
+    }
+    function setBusy(on, text) {
+      busy = on;
+      $$('#draftBtn, #pubBtn, #delBtn, #coverBtn').forEach((b) => { b.disabled = on; });
+      if (on) $('#saveState').textContent = text; else setDirty(dirty);
+      if (on && text.startsWith('Uploading')) toast(text);
+    }
+
+    /* ---------- Share page: post/<slug>.html with the post's own photo and title ----------
+       The Supabase function "publish-blog-page" saves it to GitHub; GitHub needs about a minute to show it. */
+    const isOpen = (row) => post && post.id === row.id && post.updated_at === row.updated_at;
+    function shareState(row, text, ok = false) {
+      if (!isOpen(row)) return;
+      $('#shareState').textContent = text;
+      $('#shareState').classList.toggle('ok', ok);
+    }
+    async function shareReady(row) {   // the page carries the time of the last edit
+      try {
+        const r = await fetch(`${pageUrl(row.slug)}.html`, { cache: 'no-store' });
+        return r.ok && (await r.text()).includes(`name="post-version" content="${row.updated_at}"`);
+      } catch { return false; }
+    }
+    const READY = 'Ready to share: WhatsApp and Facebook will show this photo and title.';
+    async function checkShare(row) {
+      shareState(row, '');
+      const ok = await shareReady(row);
+      shareState(row, ok ? READY : 'The share preview is not up to date. Tap Update to make it again.', ok);
+    }
+    async function makeSharePages(row) {
+      shareState(row, 'Making the share preview…');
+      const { error } = await sb.functions.invoke('publish-blog-page', { body: {} });
+      if (error) {
+        const info = await error.context?.json?.().catch(() => null);
+        const msg = info?.error || 'Could not reach the publish-blog-page function in Supabase.';
+        shareState(row, `Share preview not made. ${msg}`);
+        toast(`The post is saved, but its share page was not updated. ${msg}`, true);
+        return;
+      }
+      if (row.status !== 'published') return;
+      shareState(row, 'Making the share preview… wait about a minute before you share.');
+      for (let i = 0; i < 30 && isOpen(row); i++) {
+        if (await shareReady(row)) { shareState(row, READY, true); return; }
+        await new Promise((r) => setTimeout(r, 8000));
+      }
+      shareState(row, 'GitHub is taking longer than usual. Open this post again in a few minutes.');
+    }
+    $('#copyBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(pageUrl(post.slug)); toast('Link copied'); }
+      catch { toast('Could not copy the link', true); }
+    });
+
+    /* ---------- Save ---------- */
+    function slugify(s) {
+      return s.normalize('NFKD').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70).replace(/-+$/, '');
+    }
+    const tail = () => Math.random().toString(36).slice(2, 6).padEnd(4, '0');
+    async function save(status) {
+      if (busy) return;
+      const title = $('#fTitle').value.trim();
+      if (!title) { toast('Write a title first', true); $('#fTitle').focus(); return; }
+      const clean = RCBlog.clean(body.innerHTML);
+      const text = RCBlog.clean(clean.innerHTML.replace(/<\/(p|h2|h3|li|blockquote)>|<br>/g, ' $&')).textContent.replace(/\s+/g, ' ').trim();
+      if (status === 'published' && !text) { toast('Write the article before publishing', true); body.focus(); return; }
+
+      let excerpt = $('#fExcerpt').value.trim();
+      if (!excerpt) excerpt = text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, '')}…` : text;
+      const row = {
+        title, excerpt, content: clean.innerHTML, cover_url: cover || null, status,
+        category: $('#fCat').value.trim() || CATEGORIES[0],
+        tags: [...new Set($('#fTags').value.split(',').map((t) => t.trim()).filter(Boolean))],
+        read_minutes: Math.max(1, Math.round(text.split(' ').length / 200)),
+        published_at: post.published_at || (status === 'published' ? new Date().toISOString() : null),
+        updated_at: new Date().toISOString()
+      };
+      // The link comes from the title and stays the same once the post has been published
+      row.slug = post.published_at ? post.slug : slugify(title) || `post-${tail()}${tail()}`;
+
+      const wasLive = post.status === 'published';
+      setBusy(true, 'Saving…');
+      let res;
+      try {
+        const send = () => (post.id
+          ? sb.from('blog_posts').update(row).eq('id', post.id).select()
+          : sb.from('blog_posts').insert(row).select());
+        res = await send();
+        if (res.error?.code === '23505') { row.slug += `-${tail()}`; res = await send(); }   // another post has the same title
+      } catch (err) { res = { error: err }; }
+      const saved = res.data?.[0];
+      if (res.error || !saved) {
+        setBusy(false);
+        toast(res.error ? why(res.error) : 'Not saved: this post was deleted or your login cannot edit it.', true);
+        return;
+      }
+      post = saved;
+      dirty = false;
+      setBusy(false);
+      $('#fExcerpt').value = saved.excerpt;
+      refresh();
+      toast(status === 'published' ? (wasLive ? 'Post updated on the website' : 'Published! It is live on the website') : wasLive ? 'Removed from the website, kept as a draft' : 'Draft saved');
+      if (wasLive || status === 'published') makeSharePages(saved);
+    }
+    $('#pubBtn').addEventListener('click', () => save('published'));
+    $('#draftBtn').addEventListener('click', async () => {
+      if (post.status === 'published' && !(await ask('Unpublish this post?', 'Visitors will no longer see it. It stays here as a draft.', 'Unpublish'))) return;
+      save('draft');
+    });
+    $('#delBtn').addEventListener('click', async () => {
+      if (!(await ask('Delete this post?', `"${post.title}" will be removed for good. You can't undo this.`, 'Delete'))) return;
+      setBusy(true, 'Deleting…');
+      const { data, error } = await sb.from('blog_posts').delete().eq('id', post.id).select('id');
+      setBusy(false);
+      if (error || !data.length) { toast(error ? why(error) : 'Could not delete this post.', true); return; }
+      posts = posts.filter((p) => p.id !== post.id);
+      dirty = false;
+      toast('Post deleted');
+      if (post.status === 'published') makeSharePages(post);
+      history.back();
+    });
+
+    /* ---------- Start: uses the same login as the booking leads page ---------- */
+    const toLogin = () => location.replace('booking-leads.html?next=blog');
+    sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') toLogin(); });
+    sb.auth.getSession().then(({ data }) => {
+      if (!data.session) { toLogin(); return; }
+      if (history.state?.editor) history.replaceState(null, '');   // page was reloaded inside the editor
+      $('#listView').hidden = false;
+      load();
+    });
+    // A lead notification was tapped while this page was open
+    navigator.serviceWorker?.addEventListener('message', (e) => {
+      if (e.data?.type === 'open-leads') location.href = e.data.url;
+    });
+  })();
+  </script>
+</body>
+</html>
