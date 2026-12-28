@@ -38,8 +38,8 @@
   const WHATSAPP_NUMBER = '918116427064';                 // +918116427064 (no "+" or spaces)
   // const ENQUIRY_EMAIL = 'rentcabonline@gmail.com';   // enquiries are also sent here
   const ENQUIRY_EMAIL = 'rentcabonline@gmail.com';
-  const OFFER_END = new Date('2027-01-01T23:59:59');      // Christmas offer end (top bar countdown)
-  const OFFER_LABEL = 'Christmas Offer (up to 25% off)';  // added to booking messages
+  const OFFER_END = new Date('2027-01-15T23:59:59');      // New Year offer end (top bar + popup countdown)
+  const OFFER_LABEL = 'New Year Offer (up to 25% off)';  // added to booking messages
   const PHONE_DISPLAY = '+918116427064';
 
   // Supabase — every booking / enquiry is saved to the "bookings" table.
@@ -159,20 +159,19 @@
     });
   });
 
-  /* ---------- Promo countdown ---------- */
-  const cdDays = $('[data-cd="days"]');
-  if (cdDays && new Date() > OFFER_END) $('.promo-bar')?.classList.add('d-none');
-  else if (cdDays) {
-    const cd = { hours: $('[data-cd="hours"]'), mins: $('[data-cd="mins"]'), secs: $('[data-cd="secs"]') };
+  /* ---------- Offer countdown (top bar + New Year popup) ---------- */
+  if (new Date() > OFFER_END) $('.promo-bar')?.classList.add('d-none');
+  else {
     const pad = (n) => String(n).padStart(2, '0');
     const tick = () => {
-      let diff = Math.max(0, OFFER_END - new Date());
-      const d = Math.floor(diff / 86400000); diff %= 86400000;
-      const h = Math.floor(diff / 3600000); diff %= 3600000;
-      cdDays.textContent = pad(d);
-      cd.hours.textContent = pad(h);
-      cd.mins.textContent = pad(Math.floor(diff / 60000));
-      cd.secs.textContent = pad(Math.floor((diff % 60000) / 1000));
+      const left = Math.max(0, OFFER_END - new Date());
+      const parts = {
+        days: Math.floor(left / 86400000),
+        hours: Math.floor(left / 3600000) % 24,
+        mins: Math.floor(left / 60000) % 60,
+        secs: Math.floor(left / 1000) % 60
+      };
+      $$('[data-cd]').forEach((el) => { el.textContent = pad(parts[el.dataset.cd]); });
     };
     tick();
     setInterval(tick, 1000);
@@ -495,29 +494,6 @@
     showToast('Thanks for subscribing!');
   });
 
-  /* ---------- Blog search (blog page) ---------- */
-  const blogSearch = $('#blogSearch');
-  if (blogSearch) {
-    const items = $$('[data-post]');
-    const empty = $('#noPosts');
-    const run = (q) => {
-      q = q.toLowerCase().trim();
-      let shown = 0;
-      items.forEach((it) => {
-        const hit = !q || it.textContent.toLowerCase().includes(q);
-        it.classList.toggle('d-none', !hit);
-        if (hit) shown++;
-      });
-      empty?.classList.toggle('d-none', shown > 0);
-    };
-    blogSearch.addEventListener('input', () => run(blogSearch.value));
-    $$('[data-blog-cat]').forEach((a) => a.addEventListener('click', (e) => {
-      e.preventDefault();
-      blogSearch.value = a.dataset.blogCat;
-      run(a.dataset.blogCat);
-    }));
-  }
-
   /* ---------- Video modal (load iframe only when opened) ---------- */
   const videoModal = $('#videoModal');
   const frame = $('#videoFrame');
@@ -552,56 +528,56 @@
   }
 
 
-  /* ---------- Christmas offer popup (all pages) ----------
-     Change the offer here. It shows only between start and end,
-     and stays hidden for 24 hours after the visitor closes it.        */
-  const XMAS = {
+  /* ---------- New Year offer popup (all pages) ----------
+     Change the offer here. It shows only between start and end (OFFER_END at the
+     top of this file), and stays hidden for 24 hours after the visitor closes it. */
+  const NEW_YEAR = {
+    year: 2027,
     off: '25%',
-    start: new Date('2026-12-01T00:00:00'),
+    start: new Date('2026-12-26T00:00:00'),
     end: OFFER_END,
     delay: 4000,        // ms after page load
     hideHours: 24
   };
 
-  (function xmasPopup() {
+  (function newYearPopup() {
     const now = new Date();
-    if (now < XMAS.start || now > XMAS.end) return;
-    if (Date.now() - (+localStorage.getItem('rc-xmas-closed') || 0) < XMAS.hideHours * 3600000) return;
+    if (now < NEW_YEAR.start || now > NEW_YEAR.end) return;
+    if (Date.now() - (+localStorage.getItem('rc-ny-closed') || 0) < NEW_YEAR.hideHours * 3600000) return;
 
-    const validTill = XMAS.end.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    const validTill = NEW_YEAR.end.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    const unit = (key, label) => `<span><strong data-cd="${key}">00</strong><small>${label}</small></span>`;
     const box = document.createElement('aside');
-    box.className = 'xmas-pop';
+    box.className = 'ny-pop';
     box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-label', 'Christmas offer');
+    box.setAttribute('aria-label', 'New Year offer');
     box.innerHTML = `
-      <div class="xmas-snow" aria-hidden="true"></div>
-      <i class="fa-solid fa-gifts xmas-deco" aria-hidden="true"></i>
-      <button type="button" class="xmas-close" aria-label="Close offer"><i class="fa-solid fa-xmark"></i></button>
-      <span class="xmas-badge"><span class="xmas-dot"></span> Christmas Offer</span>
-      <h4 class="xmas-title">Get <span>RentCab</span> rides at up to ${XMAS.off} off</h4>
-      <p class="xmas-text">Celebrate Christmas &amp; New Year with family trips across Bengal: Digha, Darjeeling &amp; more.</p>
-      <a href="tel:+${WHATSAPP_NUMBER}" class="xmas-code">
-        <span><i class="fa-solid fa-phone-volume me-2"></i>Urgent booking? Call <strong>${PHONE_DISPLAY}</strong></span>
-        <i class="fa-solid fa-arrow-right"></i>
-      </a>
-      <a href="index.html?offer=christmas#booking" class="xmas-btn">Book Now <i class="fa-solid fa-arrow-right"></i></a>
-      <small class="xmas-valid"><i class="fa-regular fa-clock me-1"></i>Valid till ${validTill}</small>`;
+      <div class="ny-confetti" aria-hidden="true"></div>
+      <div class="ny-year" aria-hidden="true">${NEW_YEAR.year}</div>
+      <button type="button" class="ny-close" aria-label="Close offer"><i class="fa-solid fa-xmark"></i></button>
+      <span class="ny-badge"><span class="ny-dot"></span> New Year Offer</span>
+      <h4 class="ny-title">Ride into ${NEW_YEAR.year} with up to <span>${NEW_YEAR.off} off</span></h4>
+      <p class="ny-text">Start the New Year with a family trip across Bengal: Digha, Darjeeling &amp; more.</p>
+      <div class="ny-count" role="group" aria-label="Offer ends in">${unit('days', 'Days')}${unit('hours', 'Hrs')}${unit('mins', 'Min')}${unit('secs', 'Sec')}</div>
+      <a href="index.html?offer=newyear#booking" class="ny-btn">Book Now <i class="fa-solid fa-arrow-right"></i></a>
+      <a href="tel:+${WHATSAPP_NUMBER}" class="ny-call"><i class="fa-solid fa-phone-volume"></i><span>Urgent booking? <strong>${PHONE_DISPLAY}</strong></span></a>
+      <small class="ny-valid"><i class="fa-regular fa-clock me-1"></i>Valid till ${validTill}</small>`;
 
-    const close = (remember = true) => {
-      if (remember) localStorage.setItem('rc-xmas-closed', Date.now());
+    const close = () => {
+      localStorage.setItem('rc-ny-closed', Date.now());
       box.classList.remove('show');
-      document.body.classList.remove('xmas-open');
+      document.body.classList.remove('ny-open');
       setTimeout(() => box.remove(), 500);
     };
 
-    box.querySelector('.xmas-close').addEventListener('click', () => close());
-    box.querySelector('.xmas-code').addEventListener('click', () => sessionStorage.setItem('rc-offer', OFFER_LABEL));
-    box.querySelector('.xmas-btn').addEventListener('click', (e) => {
+    box.querySelector('.ny-close').addEventListener('click', close);
+    box.querySelector('.ny-call').addEventListener('click', () => sessionStorage.setItem('rc-offer', OFFER_LABEL));
+    box.querySelector('.ny-btn').addEventListener('click', (e) => {
       sessionStorage.setItem('rc-offer', OFFER_LABEL);
       if (bookingForm) {                       // already on the home page
         e.preventDefault();
         $('#booking').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        showToast('Christmas offer applied to your booking 🎄');
+        showToast('New Year offer applied to your booking 🎉');
       }
       close();
     });
@@ -609,9 +585,9 @@
 
     setTimeout(() => {
       document.body.appendChild(box);
-      document.body.classList.add('xmas-open');
+      document.body.classList.add('ny-open');
       requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('show')));
-    }, XMAS.delay);
+    }, NEW_YEAR.delay);
   })();
 
   /* ---------- Home blog slider (arrows + dots) ---------- */
