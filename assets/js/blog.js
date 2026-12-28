@@ -2,11 +2,10 @@
    RentCab.online – Blog
    Posts are written in the admin panel (adminbooking/blog-panel.html) and stored
    in the Supabase table "blog_posts". This file shows them on:
-     index.html (slider), blog.html (list), blog-details.html (sidebar)
+     index.html (slider), blog.html (list)
      and one article: /post/<slug>, a real page with its own share preview, made by the
      Supabase function "publish-blog-page" from blog-post.html. Until that page is ready,
      blog-post.html?post=<slug> shows the same article.
-   If Supabase cannot be reached, the pages keep showing the older articles.
    The admin panel also loads this file, only for RCBlog.clean().
    ========================================================= */
 (function () {
@@ -20,16 +19,6 @@
   const PER_PAGE = 8;        // blog.html
   const HOME_CARDS = 8;      // home page slider
 
-  // Articles from before the admin panel (the home page cards are in index.html).
-  const OLD_POSTS = [
-    { title: 'NJP to Darjeeling by Cab: Route, Fare & Best Stops', date: '2026-12-02', category: 'Travel Guide', cover: 'darjeeling.jpg', excerpt: 'Everything you need for the hill drive: the Rohini vs Pankhabari roads, the best photo stops and what to pack.' },
-    { title: 'Kolkata to Digha Road Trip: Travel Time, Toll & Food Stops', date: '2026-11-24', category: 'Road Trips', cover: 'beach.jpg', excerpt: 'Plan the perfect beach weekend with the best departure time, toll plazas and the famous Kolaghat food stops.' },
-    { title: 'One-Day Kolkata Sightseeing by Cab: The Perfect 8-Hour Plan', date: '2026-11-15', category: 'Kolkata', cover: 'victoria-memorial.jpg', excerpt: 'Victoria Memorial, Howrah Bridge, Dakshineswar and Park Street, all in one day with a local cab package.' },
-    { title: 'Planning a North Bengal & Sikkim Tour by Car', date: '2026-11-06', category: 'Travel Guide', cover: 'himalaya.jpg', excerpt: 'A 6-day itinerary covering Darjeeling, Kalimpong and Gangtok, with cab fares, permits and tips.' },
-    { title: 'Airport Transfer Tips: Never Miss a Flight from Kolkata', date: '2026-10-28', category: 'Tips', cover: 'vidyasagar-setu.jpg', excerpt: 'How early to leave from different parts of the city, the traffic hotspots and why pre-booking a cab helps.' },
-    { title: 'Sedan or SUV? Choosing the Right Cab for Your Family Trip', date: '2026-10-19', category: 'Tips', cover: 'suv-outstation.jpg', excerpt: 'Seats, luggage space, hill roads and budget: a simple guide to picking the right car for your group.' }
-  ].map((p) => ({ ...p, cover: PHOTOS + p.cover, tags: [], url: 'blog-details.html' }));
-  const OLD_TAGS = ['Kolkata', 'Digha', 'Darjeeling', 'Outstation', 'Airport', 'Family Trip', 'Sikkim'];
 
   const $ = (sel, ctx = document) => ctx.querySelector(sel);
   const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
@@ -111,11 +100,11 @@
   function loadPosts() {
     return api('select=slug,title,excerpt,category,tags,cover_url,read_minutes,published_at&status=eq.published&order=published_at.desc&limit=500')
       .then((rows) => rows.map(fromRow))
-      .catch((err) => { console.warn('Blog posts not loaded:', err); return []; });
+      .catch((err) => { console.warn('Blog posts not loaded:', err); return null; });
   }
   const niceDate = (d) => new Date(d).toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', month: 'short', day: '2-digit', year: 'numeric' });
 
-  /* ---------- Home page: new posts go first in the slider ---------- */
+  /* ---------- Home page slider: the section shows only when there are posts ---------- */
   function renderHome(track, posts) {
     if (!posts.length) return;
     const cards = posts.slice(0, HOME_CARDS).map((p) => `
@@ -130,9 +119,8 @@
           <span class="bs-more">Read story <i class="fa-solid fa-arrow-right"></i></span>
         </div>
       </a>`).join('');
-    track.insertAdjacentHTML('afterbegin', cards);
-    $$('.bs-card', track).slice(HOME_CARDS).forEach((c) => c.remove());
-    track.scrollLeft = 0;
+    track.innerHTML = cards;
+    $('#blog').classList.remove('d-none');
     window.dispatchEvent(new Event('resize'));   // the slider (main.js) recounts its dots
   }
 
@@ -153,9 +141,10 @@
     const tagBox = $('#blogTags');
     if (tagBox) {
       const seen = new Map();
-      [...posts.flatMap((p) => p.tags), ...OLD_TAGS].forEach((t) => { if (!seen.has(t.toLowerCase())) seen.set(t.toLowerCase(), t); });
+      posts.flatMap((p) => p.tags).forEach((t) => { if (!seen.has(t.toLowerCase())) seen.set(t.toLowerCase(), t); });
       tagBox.innerHTML = tagLinks([...seen.values()].slice(0, 14));
     }
+    [catBox, recent, tagBox].forEach((el) => el?.closest('.widget').classList.toggle('d-none', !el.children.length));
   }
   const tagLinks = (tags) => tags.map((t) => `<a href="blog.html?q=${encodeURIComponent(t)}" data-blog-tag="${esc(t)}">${esc(t)}</a>`).join('');
 
@@ -164,7 +153,7 @@
     const search = $('#blogSearch'), empty = $('#noPosts'), pager = $('#blogPages'), filter = $('#blogFilter');
     const params = new URLSearchParams(location.search);
     const state = { q: params.get('q') || '', cat: params.get('cat') || '', page: 1 };
-    let posts = OLD_POSTS;
+    let posts = null;   // not loaded yet
     search.value = state.q;
 
     const card = (p) => `
@@ -184,6 +173,7 @@
       </div>`;
 
     function render() {
+      if (!posts) return;
       const q = state.q.trim().toLowerCase();
       const list = posts.filter((p) => (!state.cat || p.category === state.cat) &&
         (!q || [p.title, p.excerpt, p.category, ...p.tags].join(' ').toLowerCase().includes(q)));
@@ -191,6 +181,10 @@
       state.page = Math.min(state.page, pages);
       grid.innerHTML = list.slice((state.page - 1) * PER_PAGE, state.page * PER_PAGE).map(card).join('');
       empty.classList.toggle('d-none', list.length > 0);
+      if (!posts.length) {
+        $('#noPostsTitle').textContent = 'New articles are coming soon';
+        $('#noPostsText').textContent = 'Please check back in a few days.';
+      }
 
       filter.classList.toggle('d-none', !state.cat);
       filter.innerHTML = state.cat ? `<span class="tag-cloud"><a href="blog.html" data-blog-clear>${esc(state.cat)} <i class="fa-solid fa-xmark ms-1"></i><span class="visually-hidden">Clear category</span></a></span>` : '';
@@ -216,8 +210,13 @@
       toTop();
     });
 
-    if (state.q || state.cat) render();   // opened from a tag / category link
-    return (all) => { posts = all; render(); };
+    return (all) => {
+      if (all) { posts = all; render(); return; }
+      grid.innerHTML = '';
+      empty.classList.remove('d-none');
+      $('#noPostsTitle').textContent = 'Could not load the articles';
+      $('#noPostsText').textContent = 'Please check your internet connection and reload the page.';
+    };
   }
 
   /* ---------- One article: /post/<slug> or blog-post.html?post=<slug> ---------- */
@@ -315,10 +314,9 @@
   if (!track && !$('#blogCats')) return;   // admin panel: only RCBlog.clean() is needed
   const showList = grid && blogList(grid);
   if (post) blogPost(post);
-  loadPosts().then((fresh) => {
-    const all = [...fresh, ...OLD_POSTS].sort((a, b) => new Date(b.date) - new Date(a.date));
-    if (track) renderHome(track, fresh);
-    renderSidebar(all);
-    if (showList) showList(all);
+  loadPosts().then((posts) => {   // null = could not be loaded
+    if (track) renderHome(track, posts || []);
+    renderSidebar(posts || []);
+    if (showList) showList(posts);
   });
 })();
