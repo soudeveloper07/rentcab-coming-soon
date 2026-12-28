@@ -1201,6 +1201,7 @@ img { max-width: 100%; }
 .widget-cta h4 { color: #fff; }
 .widget-cta::after { content: ""; position: absolute; right: -80px; bottom: -80px; width: 220px; height: 220px; background: radial-gradient(circle, var(--rc-primary-glow), transparent 65%); }
 .sticky-side { position: sticky; top: 110px; }
+#blogTop { scroll-margin-top: 110px; }
 
 .tag-cloud a {
   display: inline-block;
@@ -1216,6 +1217,9 @@ img { max-width: 100%; }
 .article-cover { width: 100%; height: 440px; object-fit: cover; border-radius: var(--rc-radius); }
 .article-body { font-size: 1.04rem; line-height: 1.85; }
 .article-body h2, .article-body h3 { margin-top: 2rem; margin-bottom: 1rem; }
+.article-body { overflow-wrap: anywhere; }
+.article-body img { display: block; height: auto; margin: 1.5rem auto; border-radius: var(--rc-radius); }
+.article-body p a, .article-body li a { text-decoration: underline; text-underline-offset: 3px; }
 .article-body blockquote {
   border-left: 4px solid var(--rc-primary);
   background: var(--rc-primary-soft);
@@ -1793,122 +1797,114 @@ body.rc-sheet-open { overflow: hidden; }
 .btn-rc { white-space: nowrap; }
 
 /* =========================================================
-   CHRISTMAS OFFER POPUP
+   NEW YEAR OFFER POPUP
    ========================================================= */
-.xmas-pop {
+.ny-pop {
   position: fixed;
   right: 20px; bottom: 24px;
   z-index: 1035;
-  width: 350px;
+  width: 360px;
   max-width: calc(100vw - 24px);
   padding: 22px;
-  border-radius: 22px;
+  border-radius: 24px;
   overflow: hidden;
   color: #fff;
   background:
-    radial-gradient(circle at 85% 0%, rgba(255, 255, 255, .2), transparent 45%),
-    linear-gradient(145deg, #e10600 0%, #b30000 55%, #6e0000 100%);
-  box-shadow: 0 24px 60px rgba(150, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .25);
+    radial-gradient(circle at 88% 4%, rgba(255, 196, 77, .38), transparent 46%),
+    radial-gradient(circle at 0% 100%, rgba(255, 42, 42, .45), transparent 55%),
+    linear-gradient(150deg, #7a0000 0%, #2a0508 52%, #0f0f12 100%);
+  border: 1px solid rgba(255, 209, 102, .35);
+  box-shadow: 0 24px 60px rgba(30, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .15);
   opacity: 0;
   transform: translateY(30px) scale(.96);
   transition: opacity .45s var(--rc-ease), transform .45s var(--rc-ease);
 }
-.xmas-pop.show { opacity: 1; transform: none; }
-[data-theme="dark"] .xmas-pop { border: 1px solid rgba(255, 255, 255, .14); }
-.xmas-pop > *:not(.xmas-snow):not(.xmas-deco):not(.xmas-close) { position: relative; z-index: 1; }
+.ny-pop.show { opacity: 1; transform: none; }
+.ny-pop > *:not(.ny-confetti):not(.ny-year):not(.ny-close) { position: relative; z-index: 1; }
 
-/* falling snow (CSS only) */
-.xmas-snow {
+/* falling gold confetti (CSS only) */
+.ny-confetti {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: .55;
+  opacity: .4;
   background-image:
-    radial-gradient(circle at 20px 30px, #fff 1.6px, transparent 2.2px),
+    radial-gradient(circle at 20px 30px, #ffd166 1.8px, transparent 2.4px),
     radial-gradient(circle at 90px 80px, #fff 1.2px, transparent 1.8px),
-    radial-gradient(circle at 140px 20px, #fff 2px, transparent 2.6px),
-    radial-gradient(circle at 60px 130px, #fff 1.4px, transparent 2px),
-    radial-gradient(circle at 120px 150px, #fff 1px, transparent 1.6px);
+    radial-gradient(circle at 140px 20px, #ff5a5a 2px, transparent 2.6px),
+    radial-gradient(circle at 60px 130px, #ffe3a3 1.4px, transparent 2px),
+    radial-gradient(circle at 120px 150px, #ffd166 1.2px, transparent 1.8px);
   background-size: 160px 160px;
-  animation: xmas-snow 9s linear infinite;
+  animation: ny-fall 9s linear infinite;
 }
-@keyframes xmas-snow { from { background-position: 0 0; } to { background-position: 40px 160px; } }
+@keyframes ny-fall { from { background-position: 0 0; } to { background-position: 0 160px; } }
 
-.xmas-deco {
+/* big faded year behind the text */
+.ny-year {
   position: absolute;
-  right: -10px; bottom: -14px;
-  font-size: 7.5rem;
-  color: rgba(255, 255, 255, .08);
-  transform: rotate(-12deg);
+  right: -8px; top: 26px;
+  font: 900 6.6rem/1 var(--rc-font-head);
+  letter-spacing: -.05em;
+  color: rgba(255, 209, 102, .1);
   pointer-events: none;
 }
-.xmas-close {
+.ny-close {
   position: absolute;
   top: 12px; right: 12px;
   z-index: 2;
-  width: 32px; height: 32px;
+  width: 36px; height: 36px;
   display: grid; place-items: center;
   border: 0;
   border-radius: 50%;
-  background: rgba(0, 0, 0, .25);
+  background: rgba(0, 0, 0, .35);
   color: #fff;
   transition: transform .3s, background .3s;
 }
-.xmas-close:hover { background: rgba(0, 0, 0, .45); transform: rotate(90deg); }
-
-.xmas-badge {
+.ny-close:hover { background: rgba(0, 0, 0, .6); transform: rotate(90deg); }
+.ny-badge {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 5px 12px;
   border-radius: 50px;
-  background: rgba(0, 0, 0, .22);
-  border: 1px solid rgba(255, 255, 255, .25);
+  background: rgba(0, 0, 0, .3);
+  border: 1px solid rgba(255, 209, 102, .45);
   color: #ffe3a3;
   font-size: .72rem;
   font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
 }
-.xmas-dot {
+.ny-dot {
   width: 7px; height: 7px;
   border-radius: 50%;
   background: #ffd166;
-  animation: xmas-pulse 1.8s infinite;
+  animation: ny-pulse 1.8s infinite;
 }
-@keyframes xmas-pulse {
+@keyframes ny-pulse {
   0% { box-shadow: 0 0 0 0 rgba(255, 209, 102, .7); }
   70% { box-shadow: 0 0 0 8px rgba(255, 209, 102, 0); }
   100% { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0); }
 }
-.xmas-title {
-  margin: 14px 0 8px;
-  padding-right: 18px;
-  color: #fff;
-  font-size: 1.5rem;
-  line-height: 1.2;
-}
-.xmas-title span { color: #ffd166; }
-.xmas-text { margin-bottom: 14px; color: rgba(255, 255, 255, .85); font-size: .9rem; line-height: 1.55; }
-.xmas-code {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-  padding: 10px 14px;
-  border: 1.5px dashed rgba(255, 255, 255, .55);
+.ny-title { margin: 14px 0 8px; color: #fff; font-size: 1.55rem; line-height: 1.2; }
+.ny-title span { color: #ffd166; white-space: nowrap; }
+.ny-text { margin-bottom: 14px; color: rgba(255, 255, 255, .85); font-size: .9rem; line-height: 1.55; }
+.ny-count { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.ny-count span {
+  padding: 8px 4px 7px;
+  border: 1px solid rgba(255, 255, 255, .14);
   border-radius: 12px;
   background: rgba(255, 255, 255, .08);
-  color: #fff;
-  font-size: .88rem;
-  transition: background .2s;
+  text-align: center;
 }
-.xmas-code:hover { background: rgba(255, 255, 255, .16); }
-.xmas-code strong { color: #ffd166; letter-spacing: .1em; }
-.xmas-copy { font-size: .78rem; font-weight: 600; opacity: .9; white-space: nowrap; }
-.xmas-btn {
+.ny-count strong {
+  display: block;
+  color: #ffd166;
+  font: 700 1.3rem/1.1 var(--rc-font-head);
+  font-variant-numeric: tabular-nums;
+}
+.ny-count small { font-size: .66rem; color: rgba(255, 255, 255, .75); }
+.ny-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1916,39 +1912,56 @@ body.rc-sheet-open { overflow: hidden; }
   width: 100%;
   padding: 14px;
   border-radius: 14px;
-  background: #fff;
-  color: #c00000;
+  background: linear-gradient(135deg, #ffe29a, #ffc23d);
+  color: #4a0000;
   font-weight: 700;
   transition: transform .25s, box-shadow .25s;
 }
-.xmas-btn:hover { color: #c00000; transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, .25); }
-.xmas-btn i { transition: transform .25s; }
-.xmas-btn:hover i { transform: translateX(4px); }
-.xmas-valid { display: block; margin-top: 10px; text-align: center; font-size: .75rem; color: rgba(255, 255, 255, .75); }
+.ny-btn:hover { color: #4a0000; transform: translateY(-2px); box-shadow: 0 10px 24px rgba(255, 194, 61, .3); }
+.ny-btn i { transition: transform .25s; }
+.ny-btn:hover i { transform: translateX(4px); }
+.ny-call {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 10px 4px 4px;
+  color: rgba(255, 255, 255, .9);
+  font-size: .88rem;
+}
+.ny-call:hover { color: #fff; }
+.ny-call i, .ny-call strong { color: #ffd166; }
+.ny-call strong { white-space: nowrap; }
+.ny-valid { display: block; margin-top: 4px; text-align: center; font-size: .75rem; color: rgba(255, 255, 255, .75); }
 
 /* keep the back-to-top button from hiding under the popup */
-body.xmas-open .back-to-top.show { opacity: 0; visibility: hidden; }
+body.ny-open .back-to-top.show { opacity: 0; visibility: hidden; }
 
 @media (max-width: 991.98px) {
-  .xmas-pop { left: 12px; right: 12px; bottom: 96px; width: auto; max-width: none; padding: 18px; }
-  .xmas-title { font-size: 1.3rem; }
+  .ny-pop { left: 12px; right: 12px; bottom: 96px; width: auto; max-width: 420px; margin-inline: auto; padding: 18px; }
+  .ny-title { font-size: 1.35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-confetti, .ny-dot { animation: none; }
 }
 
-/* ---------- Christmas top bar ---------- */
-.promo-bar { background: linear-gradient(90deg, #0f0f12 0%, #3a0303 50%, #0f0f12 100%); position: relative; overflow: hidden; }
+/* ---------- New Year top bar ---------- */
+.promo-bar { background: linear-gradient(90deg, #0f0f12 0%, #4a0505 50%, #0f0f12 100%); position: relative; overflow: hidden; }
 .promo-bar::before {
   content: "";
   position: absolute; inset: 0;
   pointer-events: none;
-  opacity: .35;
+  opacity: .4;
   background-image:
-    radial-gradient(circle at 15px 10px, #fff 1px, transparent 1.6px),
-    radial-gradient(circle at 70px 30px, #fff 1.3px, transparent 1.9px),
-    radial-gradient(circle at 120px 5px, #fff 1px, transparent 1.6px);
+    radial-gradient(circle at 15px 10px, #ffd166 1.2px, transparent 1.8px),
+    radial-gradient(circle at 70px 30px, #fff 1px, transparent 1.6px),
+    radial-gradient(circle at 120px 5px, #ff5a5a 1.3px, transparent 1.9px);
   background-size: 140px 40px;
-  animation: xmas-snow-bar 6s linear infinite;
+  animation: ny-fall-bar 6s linear infinite;
 }
-@keyframes xmas-snow-bar { from { background-position: 0 0; } to { background-position: 30px 40px; } }
+@keyframes ny-fall-bar { from { background-position: 0 0; } to { background-position: 0 40px; } }
+@media (prefers-reduced-motion: reduce) { .promo-bar::before { animation: none; } }
 .promo-bar .container { position: relative; }
 .promo-hl { color: #ffd166; }
 .promo-call {
@@ -1976,9 +1989,6 @@ body.xmas-open .back-to-top.show { opacity: 0; visibility: hidden; }
   10%, 30% { transform: rotate(-14deg); }
   20%, 40% { transform: rotate(14deg); }
 }
-.xmas-code { text-decoration: none; }
-.xmas-code:hover { color: #fff; }
-.xmas-code strong { white-space: nowrap; }
 
 /* =========================================================
    RESPONSIVE FIXES + CUSTOM SCROLLBAR + HOME BLOG SLIDER
