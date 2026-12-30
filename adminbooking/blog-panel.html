@@ -138,6 +138,7 @@
     .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .cover.has { border-style: solid; border-color: var(--bd); }
     .link { margin: 0; font-size: 13px; word-break: break-all; }
+    #urlHint { margin-top: 7px; color: var(--m); }
     .link a { color: var(--p); font-weight: 600; }
     .share-state { margin: 6px 0 10px; font-size: 12.5px; font-weight: 600; color: var(--warn); }
     .share-state.ok { color: var(--ok); }
@@ -211,6 +212,9 @@
         <section class="panel">
           <label class="field"><span class="lab">Title</span>
             <input class="input" id="fTitle" type="text" maxlength="200" placeholder="e.g. Kolkata to Mandarmani by Cab"></label>
+          <div class="field"><label class="lab" for="fUrl">Page URL <small>English letters, numbers and dashes</small></label>
+            <input class="input" id="fUrl" type="text" maxlength="150" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="e.g. kolkata-to-mandarmani-cab" aria-describedby="urlHint">
+            <p class="link" id="urlHint"></p></div>
           <div class="field">
             <span class="lab" id="bodyLab">Article</span>
             <div class="rt">
@@ -384,6 +388,7 @@
       post = row;
       cover = row.cover_url || '';
       $('#fTitle').value = row.title || '';
+      $('#fUrl').value = row.slug || '';
       $('#fCat').value = row.category || '';
       $('#fExcerpt').value = row.excerpt || '';
       $('#fTags').value = (row.tags || []).join(', ');
@@ -418,6 +423,7 @@
     }
     function count() {
       $('#exCount').textContent = `${$('#fExcerpt').value.length}/200`;
+      $('#urlHint').textContent = `Link: ${pageUrl(toSlug($('#fUrl').value))}`;
       body.classList.toggle('blank', !body.textContent.trim() && !body.querySelector('img,li,h2,h3,blockquote'));
     }
     function setDirty(on) { dirty = on; $('#saveState').textContent = on ? 'Unsaved changes' : post?.id ? 'All changes saved' : ''; }
@@ -442,6 +448,7 @@
     });
     window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
     $('#form').addEventListener('input', () => { setDirty(true); count(); });
+    $('#fUrl').addEventListener('change', () => { $('#fUrl').value = toSlug($('#fUrl').value); });
     $('#form').addEventListener('submit', (e) => e.preventDefault());
 
     /* ---------- Text formatting ---------- */
@@ -602,32 +609,35 @@
     });
 
     /* ---------- Save ---------- */
-    function slugify(s) {
-      return s.normalize('NFKD').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70).replace(/-+$/, '');
+    function toSlug(s) {   // what was typed in "Page URL" → the last part of the link; a pasted full link works too
+      s = s.trim();
+      const link = s.replace(/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(:\d+)?\//i, '').replace(/^(.*\/)?post\//i, '');
+      if (link !== s) s = link.replace(/[?#].*$/, '').replace(/\.html$/i, '');
+      return s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
     }
-    const tail = () => Math.random().toString(36).slice(2, 6).padEnd(4, '0');
     async function save(status) {
       if (busy) return;
       const title = $('#fTitle').value.trim();
       if (!title) { toast('Write a title first', true); $('#fTitle').focus(); return; }
+      const slug = toSlug($('#fUrl').value);
+      if (!slug) { toast('Write the page URL first, in English letters or numbers', true); $('#fUrl').focus(); return; }
       const clean = RCBlog.clean(body.innerHTML);
       const text = RCBlog.clean(clean.innerHTML.replace(/<\/(p|h2|h3|li|blockquote)>|<br>/g, ' $&')).textContent.replace(/\s+/g, ' ').trim();
       if (status === 'published' && !text) { toast('Write the article before publishing', true); body.focus(); return; }
+      const wasLive = post.status === 'published';
+      if (wasLive && status === 'published' && slug !== post.slug
+        && !(await ask('Change the page URL?', `The old link stops working, also where it was already shared or shown on Google: ${pageUrl(post.slug)}`, 'Change URL'))) return;
 
       let excerpt = $('#fExcerpt').value.trim();
       if (!excerpt) excerpt = text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, '')}…` : text;
       const row = {
-        title, excerpt, content: clean.innerHTML, cover_url: cover || null, status,
+        slug, title, excerpt, content: clean.innerHTML, cover_url: cover || null, status,
         category: $('#fCat').value.trim() || CATEGORIES[0],
         tags: [...new Set($('#fTags').value.split(',').map((t) => t.trim()).filter(Boolean))],
         read_minutes: Math.max(1, Math.round(text.split(' ').length / 200)),
         published_at: post.published_at || (status === 'published' ? new Date().toISOString() : null),
         updated_at: new Date().toISOString()
       };
-      // The link comes from the title and stays the same once the post has been published
-      row.slug = post.published_at ? post.slug : slugify(title) || `post-${tail()}${tail()}`;
-
-      const wasLive = post.status === 'published';
       setBusy(true, 'Saving…');
       let res;
       try {
@@ -635,11 +645,11 @@
           ? sb.from('blog_posts').update(row).eq('id', post.id).select()
           : sb.from('blog_posts').insert(row).select());
         res = await send();
-        if (res.error?.code === '23505') { row.slug += `-${tail()}`; res = await send(); }   // another post has the same title
       } catch (err) { res = { error: err }; }
       const saved = res.data?.[0];
       if (res.error || !saved) {
         setBusy(false);
+        if (res.error?.code === '23505') { toast('Another post already uses this page URL. Write a different one.', true); $('#fUrl').focus(); return; }
         toast(res.error ? why(res.error) : 'Not saved: this post was deleted or your login cannot edit it.', true);
         return;
       }
@@ -647,6 +657,7 @@
       dirty = false;
       setBusy(false);
       $('#fExcerpt').value = saved.excerpt;
+      $('#fUrl').value = saved.slug;
       refresh();
       toast(status === 'published' ? (wasLive ? 'Post updated on the website' : 'Published! It is live on the website') : wasLive ? 'Removed from the website, kept as a draft' : 'Draft saved');
       if (wasLive || status === 'published') makeSharePages(saved);
