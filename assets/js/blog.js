@@ -27,7 +27,7 @@
   /* ---------- Safe article HTML ----------
      Rebuilds the article from a short list of allowed tags, so nothing pasted
      into the editor (scripts, styles, odd fonts) can reach the website. */
-  const RENAME = { B: 'strong', STRONG: 'strong', I: 'em', EM: 'em', U: 'u', H1: 'h2', H2: 'h2', H3: 'h3', H4: 'h3', H5: 'h3', H6: 'h3',
+  const RENAME = { B: 'strong', STRONG: 'strong', I: 'em', EM: 'em', U: 'u', H1: 'h1', H2: 'h2', H3: 'h3', H4: 'h4', H5: 'h5', H6: 'h5',
                    P: 'p', DIV: 'p', UL: 'ul', OL: 'ol', LI: 'li', BLOCKQUOTE: 'blockquote', A: 'a', IMG: 'img', BR: 'br', HR: 'hr' };
   const DROP = /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|IFRAME|OBJECT|EMBED|SVG|MATH|TITLE|HEAD|META|LINK|FORM|INPUT|BUTTON|SELECT|TEXTAREA|VIDEO|AUDIO)$/i;
   const BLOCKS = 'p,div,h1,h2,h3,h4,h5,h6,ul,ol,blockquote,hr,table';
@@ -71,11 +71,11 @@
     const box = document.createElement('div');
     let p = null;
     Array.from(raw.childNodes).forEach((n) => {
-      if (n.nodeType === 1 && /^(P|H2|H3|UL|OL|BLOCKQUOTE|HR)$/.test(n.tagName)) { p = null; box.append(n); return; }
+      if (n.nodeType === 1 && /^(P|H[1-5]|UL|OL|BLOCKQUOTE|HR)$/.test(n.tagName)) { p = null; box.append(n); return; }
       if (!p) { p = document.createElement('p'); box.append(p); }
       p.append(n);
     });
-    $$('p,h2,h3,li,blockquote,ul,ol', box).reverse().forEach((el) => { if (!el.textContent.trim() && !$('img', el)) el.remove(); });
+    $$('p,h1,h2,h3,h4,h5,li,blockquote,ul,ol', box).reverse().forEach((el) => { if (!el.textContent.trim() && !$('img', el)) el.remove(); });
     return box;
   }
   window.RCBlog = { clean };
@@ -95,10 +95,10 @@
   const postUrl = (slug) => (isLocal ? plainUrl(slug) : `post/${encodeURIComponent(slug)}`);   // 404.html covers pages that are not ready yet
   const fromRow = (r) => ({
     title: r.title, date: r.published_at, category: r.category, tags: r.tags || [], excerpt: r.excerpt,
-    cover: safeUrl(r.cover_url || '', ['https:']) || DEFAULT_COVER, minutes: r.read_minutes, url: postUrl(r.slug)
+    cover: safeUrl(r.cover_url || '', ['https:']) || DEFAULT_COVER, alt: r.cover_alt || r.title, minutes: r.read_minutes, url: postUrl(r.slug)
   });
   function loadPosts() {
-    return api('select=slug,title,excerpt,category,tags,cover_url,read_minutes,published_at&status=eq.published&order=published_at.desc&limit=500')
+    return api('select=slug,title,excerpt,category,tags,cover_url,cover_alt,read_minutes,published_at&status=eq.published&order=published_at.desc&limit=500')
       .then((rows) => rows.map(fromRow))
       .catch((err) => { console.warn('Blog posts not loaded:', err); return null; });
   }
@@ -110,7 +110,7 @@
     const cards = posts.slice(0, HOME_CARDS).map((p) => `
       <a href="${esc(p.url)}" class="bs-card">
         <div class="bs-img">
-          <img src="${esc(p.cover)}" alt="${esc(p.title)}" loading="lazy">
+          <img src="${esc(p.cover)}" alt="${esc(p.alt)}" loading="lazy">
           <span class="bs-tag">${esc(p.category)}</span>
         </div>
         <div class="bs-body">
@@ -160,7 +160,7 @@
       <div class="col-md-6">
         <article class="blog-card">
           <a href="${esc(p.url)}" class="blog-img d-block">
-            <img src="${esc(p.cover)}" alt="${esc(p.title)}" loading="lazy">
+            <img src="${esc(p.cover)}" alt="${esc(p.alt)}" loading="lazy">
             <span class="blog-cat px-3 py-1">${esc(p.category)}</span>
           </a>
           <div class="p-4">
@@ -225,6 +225,11 @@
     if (!el) { el = document.createElement(tag); document.head.append(el); }
     Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
   }
+  function allSchema(extra, article) {   // same as in publish-blog-page.ts: the panel's schema next to the automatic one, unless it already describes the article
+    const list = [].concat(extra || []);
+    if (!/"(BlogPosting|Article|NewsArticle)"/.test(JSON.stringify(list))) list.unshift(article);
+    return list.length > 1 ? list : list[0];
+  }
   async function blogPost(box) {
     const own = location.pathname.match(/\/post\/([a-z0-9-]+)(?:\.html)?$/);   // on the article's own page
     const slug = own ? own[1] : new URLSearchParams(location.search).get('post') || '';
@@ -258,27 +263,28 @@
     const p = fromRow(row);
     const url = SITE + (own ? `post/${slug}` : plainUrl(slug));
     const image = new URL(p.cover, SITE).href;
-    const pageTitle = `${p.title} | Rentcab Online`;
-    document.title = pageTitle;
-    setMeta('meta[name="description"]', 'meta', { name: 'description', content: p.excerpt });
+    const metaTitle = row.meta_title || p.title, metaText = row.meta_description || p.excerpt;
+    document.title = row.meta_title || `${p.title} | Rentcab Online`;
+    setMeta('meta[name="description"]', 'meta', { name: 'description', content: metaText });
     setMeta('link[rel="canonical"]', 'link', { rel: 'canonical', href: url });
-    setMeta('meta[property="og:title"]', 'meta', { property: 'og:title', content: p.title });
-    setMeta('meta[property="og:description"]', 'meta', { property: 'og:description', content: p.excerpt });
+    setMeta('meta[property="og:title"]', 'meta', { property: 'og:title', content: metaTitle });
+    setMeta('meta[property="og:description"]', 'meta', { property: 'og:description', content: metaText });
     setMeta('meta[property="og:url"]', 'meta', { property: 'og:url', content: url });
     setMeta('meta[property="og:image"]', 'meta', { property: 'og:image', content: image });
+    setMeta('meta[property="og:image:alt"]', 'meta', { property: 'og:image:alt', content: p.alt });
     const ld = $('script[type="application/ld+json"]') || document.createElement('script');
     ld.type = 'application/ld+json';
-    ld.textContent = JSON.stringify({
-      '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.excerpt, image, url,
+    ld.textContent = JSON.stringify(allSchema(row.schema_ld, {
+      '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: metaText, image, url,
       datePublished: row.published_at, dateModified: row.updated_at, author: { '@type': 'Organization', name: 'RentCab.online', url: SITE }
-    });
+    }));
     document.head.append(ld);
 
     $('#postTitle').textContent = p.title;
     $('#postExcerpt').textContent = p.excerpt;
     const share = encodeURIComponent(url), text = encodeURIComponent(p.title);
     box.innerHTML = `
-      <img src="${esc(p.cover)}" alt="${esc(p.title)}" class="article-cover mb-4">
+      <img src="${esc(p.cover)}" alt="${esc(p.alt)}" class="article-cover mb-4">
       <div class="blog-meta d-flex flex-wrap gap-3 mb-3">
         <span><i class="fa-regular fa-calendar me-1"></i>${esc(niceDate(p.date))}</span>
         <span><i class="fa-regular fa-user me-1"></i>RentCab Team</span>
