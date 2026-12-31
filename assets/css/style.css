@@ -1216,7 +1216,7 @@ img { max-width: 100%; }
 /* Article */
 .article-cover { width: 100%; height: 440px; object-fit: cover; border-radius: var(--rc-radius); }
 .article-body { font-size: 1.04rem; line-height: 1.85; }
-.article-body h2, .article-body h3 { margin-top: 2rem; margin-bottom: 1rem; }
+.article-body :is(h1, h2, h3, h4, h5) { margin-top: 2rem; margin-bottom: 1rem; }
 .article-body { overflow-wrap: anywhere; }
 .article-body img { display: block; height: auto; margin: 1.5rem auto; border-radius: var(--rc-radius); }
 .article-body p a, .article-body li a { text-decoration: underline; text-underline-offset: 3px; }
